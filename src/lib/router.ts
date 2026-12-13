@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 export type RoutePath = '/' | '/privacy' | '/terms'
 
 export function normalizeRoute(pathname: string): RoutePath {
-  const cleaned = pathname.replace(/\/+$/, '') || '/'
+  const cleaned = pathname.replace(/\/+/g, '/').replace(/\/+$/, '') || '/'
   if (cleaned === '/privacy') return '/privacy'
   if (cleaned === '/terms') return '/terms'
   return '/'
@@ -47,6 +47,12 @@ export function useRoute() {
     if (desc) desc.setAttribute('content', meta.description)
     const canonical = document.querySelector('link[rel="canonical"]')
     if (canonical) canonical.setAttribute('href', meta.canonical)
+    const ogTitle = document.querySelector('meta[property="og:title"]')
+    if (ogTitle) ogTitle.setAttribute('content', meta.title)
+    const ogDesc = document.querySelector('meta[property="og:description"]')
+    if (ogDesc) ogDesc.setAttribute('content', meta.description)
+    const ogUrl = document.querySelector('meta[property="og:url"]')
+    if (ogUrl) ogUrl.setAttribute('content', meta.canonical)
   }, [route])
 
   const navigate = useCallback((to: RoutePath) => {

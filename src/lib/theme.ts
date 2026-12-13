@@ -181,11 +181,26 @@ export function useTheme() {
     }
     query.addEventListener('change', onChange)
 
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY) return
+      const next: Theme =
+        event.newValue === 'dark' || event.newValue === 'light'
+          ? event.newValue
+          : query.matches
+            ? 'dark'
+            : 'light'
+      if (next === themeRef.current) return
+      writeThemeToDom(next, false)
+      setTheme(next)
+    }
+    window.addEventListener('storage', onStorage)
+
     return () => {
       for (const type of guardedEvents) {
         window.removeEventListener(type, guardToggleDuringSweep, { capture: true })
       }
       query.removeEventListener('change', onChange)
+      window.removeEventListener('storage', onStorage)
       cancelWarmRef.current?.()
       clearSweepLock()
     }

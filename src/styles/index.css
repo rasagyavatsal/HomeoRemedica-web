@@ -126,3 +126,22 @@ body {
     scroll-behavior: auto;
   }
 }
+
+@media print {
+  :root,
+  :root.dark,
+  :root[data-theme='dark'] {
+    color-scheme: light;
+    --hr-canvas: #ffffff;
+    --hr-surface: #ffffff;
+    --hr-surface-raised: #ffffff;
+    --hr-surface-sunken: #f5f5f5;
+    --hr-text: #1a1a17;
+    --hr-text-muted: #46433d;
+    --hr-text-subtle: #66625a;
+    --hr-border: #d6d1c3;
+    --hr-border-strong: #aaa496;
+    --hr-accent: #3d6b4f;
+    --hr-accent-text: #30553f;
+  }
+}
