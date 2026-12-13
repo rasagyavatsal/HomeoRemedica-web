@@ -551,11 +551,22 @@ export function GlassLayer({
     pulseRef.current?.()
   }, [pulse])
 
+  const [forcedColors, setForcedColors] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(forced-colors: active)').matches,
+  )
+  useEffect(() => {
+    const query = window.matchMedia('(forced-colors: active)')
+    const onChange = (event: MediaQueryListEvent) => setForcedColors(event.matches)
+    setForcedColors(query.matches)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
+
   useEffect(() => {
     const canvas = canvasRef.current
     const host = canvas?.parentElement
     const ctx = canvas?.getContext('2d')
-    const engine = disabled ? null : getGlassEngine()
+    const engine = disabled || forcedColors ? null : getGlassEngine()
     if (!canvas || !host || !ctx || !engine) return
 
     const clear = material === 'clear'
@@ -1295,7 +1306,7 @@ export function GlassLayer({
       nodRef.current = null
       unlit()
     }
-  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, pull])
+  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, forcedColors, swell, pull])
 
   return (
     <>
