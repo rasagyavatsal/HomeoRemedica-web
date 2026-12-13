@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 
 export function AndroidShowcase() {
+  const hasDemoVideo = __DEMO_VIDEO_SOURCES__.length > 0
   const [videoReady, setVideoReady] = useState(false)
   const videoRef = useRef<HTMLVideoElement | null>(null)
 
   useEffect(() => {
+    if (!hasDemoVideo) return
     const video = videoRef.current
     if (!video) return
     const reveal = () => {
@@ -13,7 +15,7 @@ export function AndroidShowcase() {
     video.addEventListener('loadedmetadata', reveal)
     if (video.readyState >= 1) reveal()
     return () => video.removeEventListener('loadedmetadata', reveal)
-  }, [])
+  }, [hasDemoVideo])
 
   return (
     <div
@@ -23,22 +25,33 @@ export function AndroidShowcase() {
       }}
     >
       <div className="relative flex aspect-[9/19] w-full flex-col overflow-hidden rounded-[1.75rem] bg-[var(--hr-phone-bg)] text-left text-[var(--hr-text)]">
-        <video
-          ref={videoRef}
-          className={`absolute inset-0 z-10 size-full bg-black object-cover transition-opacity duration-200 ${
-            videoReady ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
-          }`}
-          controls
-          playsInline
-          preload="metadata"
-          poster="/media/poster-demo.svg"
-          aria-label="HomeoRemedica walkthrough on Android"
-        >
-          <source src="/media/demo.mp4" type="video/mp4" />
-          <source src="/media/demo.webm" type="video/webm" />
-        </video>
+        {hasDemoVideo && (
+          <video
+            ref={videoRef}
+            className={`absolute inset-0 z-10 size-full bg-black object-cover transition-opacity duration-200 ${
+              videoReady ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+            }`}
+            controls
+            playsInline
+            preload="metadata"
+            poster="/media/poster-demo.svg"
+            hidden={!videoReady}
+            tabIndex={videoReady ? undefined : -1}
+            aria-hidden={!videoReady}
+            aria-label="HomeoRemedica walkthrough on Android"
+          >
+            {__DEMO_VIDEO_SOURCES__.map((source) => (
+              <source key={source.src} src={source.src} type={source.type} />
+            ))}
+          </video>
+        )}
 
-        <div className={`flex h-full flex-col ${videoReady ? 'invisible' : 'visible'}`} aria-hidden="true">
+        <div
+          className={`flex h-full flex-col ${videoReady ? 'invisible' : 'visible'}`}
+          role={videoReady ? undefined : 'img'}
+          aria-label={videoReady ? undefined : 'HomeoRemedica Android app preview'}
+          aria-hidden={videoReady || undefined}
+        >
           <div className="flex items-center justify-between bg-[var(--hr-phone-surface)] px-4 pt-2.5 pb-1.5 text-xs tabular-nums text-[var(--hr-text-muted)]">
             <span>9:30</span>
             <span className="size-2.5 rounded-full bg-[#0d0d0c] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)]" />
