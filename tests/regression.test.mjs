@@ -78,3 +78,56 @@ test('AndroidShowcase keeps hidden video out of keyboard Tab order and screen re
   assert.match(src, /tabIndex=\{videoReady \? undefined : -1\}/)
   assert.match(src, /aria-hidden=\{!videoReady\}/)
 })
+
+test('GlassButton uses outline for focus-visible so data-glass-ready box-shadow override cannot hide it', () => {
+  const src = fs.readFileSync(path.join(rootDir, 'src', 'components', 'liquid-glass', 'glass-button.tsx'), 'utf8')
+  assert.match(src, /focus-visible:outline-2/)
+  assert.doesNotMatch(src, /focus-visible:ring-/)
+})
+
+test('GlassLayer disables WebGL2 in forced-colors mode so system high-contrast colors remain readable', () => {
+  const src = fs.readFileSync(path.join(rootDir, 'src', 'components', 'liquid-glass', 'glass-layer.tsx'), 'utf8')
+  assert.match(src, /\(forced-colors: active\)/)
+})
+
+test('light-mode subtle text meets WCAG AA 4.5:1 contrast and print styles force light colors', () => {
+  const css = fs.readFileSync(path.join(rootDir, 'src', 'styles', 'index.css'), 'utf8')
+  const subtleMatch = css.match(/:root\s*\{[\s\S]*?--hr-text-subtle:\s*#([0-9a-f]{6})/i)
+  const canvasMatch = css.match(/:root\s*\{[\s\S]*?--hr-canvas:\s*#([0-9a-f]{6})/i)
+  assert.ok(subtleMatch && canvasMatch, 'Expected --hr-text-subtle and --hr-canvas hex tokens in :root')
+  const lum = (hex) => {
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const l1 = lum(canvasMatch[1])
+  const l2 = lum(subtleMatch[1])
+  const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+  assert.ok(ratio >= 4.5, `Expected --hr-text-subtle contrast >= 4.5, got ${ratio.toFixed(2)}`)
+  assert.match(css, /@media print/)
+})
+
+test('router collapses repeated slashes and syncs Open Graph meta tags on SPA navigation', () => {
+  const src = fs.readFileSync(path.join(rootDir, 'src', 'lib', 'router.ts'), 'utf8')
+  assert.match(src, /replace\(\/\\\/\+\/g,\s*'\/'\)/)
+  assert.match(src, /meta\[property="og:title"\]/)
+  assert.match(src, /meta\[property="og:description"\]/)
+  assert.match(src, /meta\[property="og:url"\]/)
+})
+
+test('theme hook syncs changes across tabs via storage events', () => {
+  const src = fs.readFileSync(path.join(rootDir, 'src', 'lib', 'theme.ts'), 'utf8')
+  assert.match(src, /addEventListener\('storage'/)
+})
+
+test('404.html includes favicon and theme-color and firebase.json sets baseline security headers', () => {
+  const html404 = readDist('404.html')
+  assert.match(html404, /<link rel="icon"/)
+  assert.match(html404, /<meta name="theme-color"/)
+
+  const firebaseConfig = JSON.parse(fs.readFileSync(path.join(rootDir, 'firebase.json'), 'utf8'))
+  const rootRule = firebaseConfig.hosting.headers.find((h) => h.source === '**')
+  const headerKeys = new Set((rootRule?.headers ?? []).map((h) => h.key.toLowerCase()))
+  assert.ok(headerKeys.has('x-content-type-options'))
+  assert.ok(headerKeys.has('referrer-policy'))
+  assert.ok(headerKeys.has('x-frame-options'))
+})
