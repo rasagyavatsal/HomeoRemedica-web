@@ -17,7 +17,7 @@ export function LandingPage({ theme }: LandingPageProps) {
 
       <section className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-5 py-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:grid-rows-[1.05fr_0.95fr] lg:gap-x-[clamp(2.5rem,5vw,5rem)] lg:gap-y-8 lg:py-10">
         <div className="flex flex-col items-center text-center lg:col-start-1 lg:row-start-1 lg:items-start lg:self-end lg:text-left">
-          <h1 className="font-brand text-[clamp(2.85rem,5.5vw,4.75rem)] leading-[1.04] font-normal tracking-[-0.015em] text-[var(--hr-text)]">
+          <h1 className="font-brand max-w-full text-[clamp(min(2.85rem,14vw),5.5vw,4.75rem)] leading-[1.04] font-normal tracking-[-0.015em] text-[var(--hr-text)]">
             AI for <em className="text-[var(--hr-accent-text)] italic">Homeopathy</em>
           </h1>
           <p className="mt-4.5 max-w-[34rem] text-lg leading-[1.6] text-[var(--hr-text-muted)]">
@@ -31,7 +31,7 @@ export function LandingPage({ theme }: LandingPageProps) {
               asChild
               material="tinted"
               size="lg"
-              className="bg-herb-600 text-white dark:bg-herb-300 dark:text-paper-950"
+              className="h-auto min-h-12 max-w-full !whitespace-normal py-2.5 text-center bg-herb-600 text-white dark:bg-herb-300 dark:text-paper-950"
               icon={<HugeiconsIcon icon={ArrowUpRight01Icon} />}
             >
               <a href={PLAY_STORE_URL} target="_blank" rel="noopener" className="no-underline">

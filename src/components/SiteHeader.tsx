@@ -30,11 +30,11 @@ export function SiteHeader({
   const themeLabel = dark ? 'Switch to light theme' : 'Switch to dark theme'
 
   return (
-    <header className="relative z-20 mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-4.5 md:px-8">
+    <header className="relative z-20 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4.5 md:px-8">
       <a
         href="/"
         onClick={handleHome}
-        className="inline-flex shrink-0 items-center gap-2.5 rounded-lg no-underline outline-none focus-visible:ring-2 focus-visible:ring-[var(--hr-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hr-canvas)]"
+        className="inline-flex min-w-0 max-w-full items-center gap-2.5 rounded-lg no-underline outline-none focus-visible:ring-2 focus-visible:ring-[var(--hr-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hr-canvas)]"
       >
         <BrandMark />
         <BrandWordmark />

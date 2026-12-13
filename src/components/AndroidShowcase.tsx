@@ -24,7 +24,7 @@ export function AndroidShowcase() {
         boxShadow: '0 20px 48px rgb(26 26 23 / 0.14), inset 0 0 0 1.5px var(--hr-phone-rim)',
       }}
     >
-      <div className="relative flex aspect-[9/19] w-full flex-col overflow-hidden rounded-[1.75rem] bg-[var(--hr-phone-bg)] text-left text-[var(--hr-text)]">
+      <div className="relative flex aspect-[9/19] min-h-fit w-full flex-col overflow-hidden rounded-[1.75rem] bg-[var(--hr-phone-bg)] text-left text-[var(--hr-text)]">
         {hasDemoVideo && (
           <video
             ref={videoRef}
@@ -63,7 +63,7 @@ export function AndroidShowcase() {
             <span className="truncate text-[var(--hr-text)]">Compare Bryonia and Rhus tox</span>
           </div>
 
-          <div className="flex flex-1 flex-col gap-3 overflow-hidden px-4.5 py-4 text-[13px] leading-[1.5]">
+          <div className="flex flex-1 flex-col gap-3 px-4.5 py-4 text-[13px] leading-[1.5]">
             <div className="max-w-[86%] self-end rounded-2xl rounded-br-[4px] bg-[var(--hr-phone-bubble)] px-3 py-2 leading-[1.4] text-[var(--hr-text)]">
               Compare Bryonia and Rhus tox for joint pains
             </div>
