@@ -24,7 +24,7 @@ export function AndroidShowcase() {
         boxShadow: '0 20px 48px rgb(26 26 23 / 0.14), inset 0 0 0 1.5px var(--hr-phone-rim)',
       }}
     >
-      <div className="relative flex aspect-[9/19] min-h-fit w-full flex-col overflow-hidden rounded-[1.75rem] bg-[var(--hr-phone-bg)] text-left text-[var(--hr-text)]">
+      <div className="relative flex aspect-[9/19] w-full flex-col overflow-clip rounded-[1.75rem] bg-[var(--hr-phone-bg)] text-left text-[var(--hr-text)]">
         {hasDemoVideo && (
           <video
             ref={videoRef}
@@ -47,7 +47,7 @@ export function AndroidShowcase() {
         )}
 
         <div
-          className={`flex h-full flex-col ${videoReady ? 'invisible' : 'visible'}`}
+          className={`flex min-h-full flex-1 flex-col ${videoReady ? 'invisible' : 'visible'}`}
           role={videoReady ? undefined : 'img'}
           aria-label={videoReady ? undefined : 'HomeoRemedica Android app preview'}
           aria-hidden={videoReady || undefined}
