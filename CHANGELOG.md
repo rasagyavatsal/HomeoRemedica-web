@@ -7,6 +7,30 @@
 * **corpus:** rename the source dataset to `dataset/corpus.json` and consolidate each release into
   one `corpus.sqlite` database with book-filtered retrieval.
 
+## [11.3.0](https://github.com/rasagyavatsal/homeoremedica-web/compare/v11.2.0...v11.3.0) (2026-12-16)
+
+
+### Features
+
+* add branded 404 page and noscript fallback ([367eb2a](https://github.com/rasagyavatsal/homeoremedica-web/commit/367eb2a7cadfcb73dbb0c8de2e3c972bdb559e5a))
+* add Liquid Glass UI components ([5b58a40](https://github.com/rasagyavatsal/homeoremedica-web/commit/5b58a40e32c60d2b1cabc205ba7db7a855a29cf5))
+* replace Instrument Serif with self-hosted Source Sans 3 ([e92f4f7](https://github.com/rasagyavatsal/homeoremedica-web/commit/e92f4f78edfe8350a31b20ad01b02f4ab2187865))
+* replace paused web app with static Android landing site ([f63020e](https://github.com/rasagyavatsal/homeoremedica-web/commit/f63020ed52257f7509cbd5e02f72deec6d6e413a))
+* rewrite landing and legal pages with Liquid Glass UI ([b6ca240](https://github.com/rasagyavatsal/homeoremedica-web/commit/b6ca2402cdc4c47d1f48565b95d3106344830566))
+
+
+### Bug Fixes
+
+* add missing rollup platform packages to lockfile ([9593e54](https://github.com/rasagyavatsal/homeoremedica-web/commit/9593e542a47acac06fbff80314f6c45910af2d10)), closes [#120](https://github.com/rasagyavatsal/homeoremedica-web/issues/120)
+* allow phone preview aspect box to expand with overflow-clip at 200% text scale ([0cb9697](https://github.com/rasagyavatsal/homeoremedica-web/commit/0cb96973b14843b6d7ce11be52f56308f7a20157))
+* hide inactive theme icon on toggle button ([e5d5bfa](https://github.com/rasagyavatsal/homeoremedica-web/commit/e5d5bfa7dfab0cf145b61ac9e24b794a5296ce24))
+* move aspect-ratio onto overflow-visible phone content so it grows at 200% text scale ([a2107a6](https://github.com/rasagyavatsal/homeoremedica-web/commit/a2107a664a00300460337b3b8138d50dc80e0a35))
+* prevent horizontal overflow and phone preview clipping at 200% text scale ([8c67feb](https://github.com/rasagyavatsal/homeoremedica-web/commit/8c67feb74138b7535c506cad3f71fc2799c75259))
+* restore glass button focus outlines, forced-colors fallback, and subtle text contrast ([eb29bc8](https://github.com/rasagyavatsal/homeoremedica-web/commit/eb29bc8952e199290f44ec3f589732277a10e7b1))
+* skip missing demo video requests and keep hidden video out of tab order ([b3aad51](https://github.com/rasagyavatsal/homeoremedica-web/commit/b3aad51092573109e80a76282fb4bb281d41ce75))
+* sync glass controls and ignore rapid clicks during theme sweep ([dd9bd98](https://github.com/rasagyavatsal/homeoremedica-web/commit/dd9bd9884055b24d73771dc3ae6438ab3d76f3a3))
+* sync OG meta, cross-tab theme, double-slash routes, 404 meta, print and security headers ([59907a6](https://github.com/rasagyavatsal/homeoremedica-web/commit/59907a6c91aca72fdf78ddb88a71b024fededfce))
+
 ## [11.2.0](https://github.com/rasagyavatsal/homeoremedica-web/compare/v11.1.0...v11.2.0) (2026-11-27)
 
 
