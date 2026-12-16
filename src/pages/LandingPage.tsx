@@ -1,20 +1,12 @@
 import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 
-import { GlassButton } from '@/components/liquid-glass/glass-button'
-import { GlassCard } from '@/components/liquid-glass/glass-card'
 import { AndroidShowcase } from '@/components/AndroidShowcase'
 import { INCLUDED_BOOKS, PLAY_STORE_URL } from '@/data/content'
-import type { Theme } from '@/lib/theme'
 
-interface LandingPageProps {
-  theme: Theme
-}
-
-export function LandingPage({ theme }: LandingPageProps) {
+export function LandingPage() {
   return (
     <main className="flex flex-1 min-h-[calc(100dvh-4.75rem)] items-center">
-
       <section className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-5 py-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:grid-rows-[1.05fr_0.95fr] lg:gap-x-[clamp(2.5rem,5vw,5rem)] lg:gap-y-8 lg:py-10">
         <div className="flex flex-col items-center text-center lg:col-start-1 lg:row-start-1 lg:items-start lg:self-end lg:text-left">
           <h1 className="font-brand max-w-full text-[clamp(min(2.6rem,12vw),4.8vw,4.2rem)] leading-[1.05] font-semibold tracking-[-0.025em] text-[var(--hr-text)]">
@@ -26,18 +18,18 @@ export function LandingPage({ theme }: LandingPageProps) {
           </p>
 
           <div className="mt-7 flex flex-col items-center gap-2.5 lg:items-start">
-            <GlassButton
-              key={theme}
-              asChild
-              material="tinted"
-              size="lg"
-              className="h-auto min-h-12 max-w-full !whitespace-normal py-2.5 text-center bg-herb-600 text-white dark:bg-herb-300 dark:text-paper-950"
-              icon={<HugeiconsIcon icon={ArrowUpRight01Icon} />}
+            <a
+              href={PLAY_STORE_URL}
+              target="_blank"
+              rel="noopener"
+              className="group inline-flex min-h-12 max-w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[var(--hr-accent)] px-5.5 py-2.5 text-center text-[15px] font-semibold text-[var(--hr-text-on-accent)] no-underline transition-[background-color,transform] duration-150 hover:bg-[var(--hr-accent-hover)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)] forced-colors:border forced-colors:border-[ButtonText]"
             >
-              <a href={PLAY_STORE_URL} target="_blank" rel="noopener" className="no-underline">
-                Download on Google Play
-              </a>
-            </GlassButton>
+              <span>Download on Google Play</span>
+              <HugeiconsIcon
+                icon={ArrowUpRight01Icon}
+                className="size-[18px] shrink-0 transition-transform duration-150 group-hover:translate-x-[1.5px] group-hover:-translate-y-[1.5px] motion-reduce:transition-none motion-reduce:group-hover:translate-0"
+              />
+            </a>
             <p className="text-[13px] text-[var(--hr-text-subtle)]">
               Free · Optional sign-in · Zero ads
             </p>
@@ -48,11 +40,10 @@ export function LandingPage({ theme }: LandingPageProps) {
           <AndroidShowcase />
         </div>
 
-        <GlassCard
-          key={theme}
+        <div
           role="region"
           aria-labelledby="books-heading"
-          className="mx-auto w-full max-w-[30rem] rounded-[24px] p-5.5 sm:p-6 lg:col-start-1 lg:row-start-2 lg:mx-0 lg:max-w-[38rem] lg:self-start"
+          className="mx-auto w-full max-w-[30rem] rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface-raised)] p-5.5 sm:p-6 lg:col-start-1 lg:row-start-2 lg:mx-0 lg:max-w-[38rem] lg:self-start"
         >
           <h2
             id="books-heading"
@@ -70,7 +61,7 @@ export function LandingPage({ theme }: LandingPageProps) {
               </div>
             ))}
           </dl>
-        </GlassCard>
+        </div>
       </section>
     </main>
   )

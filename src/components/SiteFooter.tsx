@@ -1,24 +1,22 @@
 import type { MouseEvent } from 'react'
 
-import { GlassButton } from '@/components/liquid-glass/glass-button'
 import { BrandMark, BrandWordmark } from '@/components/BrandMark'
 import { CONTACT_EMAIL } from '@/data/content'
 import type { RoutePath } from '@/lib/router'
-import type { Theme } from '@/lib/theme'
 
 interface SiteFooterProps {
   onNavigate: (to: RoutePath) => void
-  theme: Theme
 }
 
-export function SiteFooter({ onNavigate, theme }: SiteFooterProps) {
+export function SiteFooter({ onNavigate }: SiteFooterProps) {
   const handleLink = (to: RoutePath) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
     event.preventDefault()
     onNavigate(to)
   }
 
-  const linkClass = 'bg-paper-0 text-paper-900 dark:bg-paper-850 dark:text-paper-100'
+  const linkClass =
+    'rounded-sm text-[var(--hr-text)] no-underline underline-offset-3 hover:underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]'
 
   return (
     <footer className="border-t border-[var(--hr-border)] bg-[var(--hr-surface)] py-7">
@@ -27,7 +25,7 @@ export function SiteFooter({ onNavigate, theme }: SiteFooterProps) {
           <a
             href="/"
             onClick={handleLink('/')}
-            className="inline-flex items-center gap-2.5 rounded-lg no-underline outline-none focus-visible:ring-2 focus-visible:ring-[var(--hr-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hr-surface)]"
+            className="inline-flex items-center gap-2.5 rounded-lg no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
           >
             <BrandMark />
             <BrandWordmark />
@@ -37,22 +35,16 @@ export function SiteFooter({ onNavigate, theme }: SiteFooterProps) {
           </p>
         </div>
 
-        <nav aria-label="Footer links" className="flex flex-wrap items-center gap-2.5">
-          <GlassButton key={`privacy-${theme}`} asChild size="sm" material="tinted" className={linkClass}>
-            <a href="/privacy" onClick={handleLink('/privacy')} className="no-underline">
-              Privacy Policy
-            </a>
-          </GlassButton>
-          <GlassButton key={`terms-${theme}`} asChild size="sm" material="tinted" className={linkClass}>
-            <a href="/terms" onClick={handleLink('/terms')} className="no-underline">
-              Terms of Use
-            </a>
-          </GlassButton>
-          <GlassButton key={`contact-${theme}`} asChild size="sm" material="tinted" className={linkClass}>
-            <a href={`mailto:${CONTACT_EMAIL}`} className="no-underline">
-              Contact
-            </a>
-          </GlassButton>
+        <nav aria-label="Footer links" className="flex flex-wrap items-center gap-5 text-[13px] font-medium">
+          <a href="/privacy" onClick={handleLink('/privacy')} className={linkClass}>
+            Privacy Policy
+          </a>
+          <a href="/terms" onClick={handleLink('/terms')} className={linkClass}>
+            Terms of Use
+          </a>
+          <a href={`mailto:${CONTACT_EMAIL}`} className={linkClass}>
+            Contact
+          </a>
         </nav>
       </div>
     </footer>

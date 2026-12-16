@@ -79,15 +79,35 @@ test('AndroidShowcase keeps hidden video out of keyboard Tab order and screen re
   assert.match(src, /aria-hidden=\{!videoReady\}/)
 })
 
-test('GlassButton uses outline for focus-visible so data-glass-ready box-shadow override cannot hide it', () => {
-  const src = fs.readFileSync(path.join(rootDir, 'src', 'components', 'liquid-glass', 'glass-button.tsx'), 'utf8')
-  assert.match(src, /focus-visible:outline-2/)
-  assert.doesNotMatch(src, /focus-visible:ring-/)
+test('interactive controls retain explicit focus-visible outlines and forced-colors borders', () => {
+  const headerSrc = fs.readFileSync(path.join(rootDir, 'src', 'components', 'SiteHeader.tsx'), 'utf8')
+  const landingSrc = fs.readFileSync(path.join(rootDir, 'src', 'pages', 'LandingPage.tsx'), 'utf8')
+  const footerSrc = fs.readFileSync(path.join(rootDir, 'src', 'components', 'SiteFooter.tsx'), 'utf8')
+
+  for (const src of [headerSrc, landingSrc, footerSrc]) {
+    assert.match(src, /focus-visible:outline-2/)
+  }
+  assert.match(headerSrc, /forced-colors:border-\[ButtonText\]/)
+  assert.match(landingSrc, /forced-colors:border-\[ButtonText\]/)
 })
 
-test('GlassLayer disables WebGL2 in forced-colors mode so system high-contrast colors remain readable', () => {
-  const src = fs.readFileSync(path.join(rootDir, 'src', 'components', 'liquid-glass', 'glass-layer.tsx'), 'utf8')
-  assert.match(src, /\(forced-colors: active\)/)
+test('Liquid Glass UI and @ui-sdk dependencies are completely removed', () => {
+  assert.equal(fs.existsSync(path.join(rootDir, 'src', 'components', 'liquid-glass')), false)
+  const pkg = fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8')
+  assert.doesNotMatch(pkg, /@ui-sdk\//)
+
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) {
+        walk(full)
+      } else {
+        const content = fs.readFileSync(full, 'utf8')
+        assert.doesNotMatch(content, /liquid-glass|@ui-sdk\//, `Unexpected glass reference in ${full}`)
+      }
+    }
+  }
+  walk(path.join(rootDir, 'src'))
 })
 
 test('light-mode subtle text meets WCAG AA 4.5:1 contrast and print styles force light colors', () => {

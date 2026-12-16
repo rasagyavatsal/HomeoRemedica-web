@@ -8,26 +8,21 @@ import { TermsPage } from '@/pages/TermsPage'
 
 export function App() {
   const { route, navigate } = useRoute()
-  const { theme, toggleTheme, warmThemeSweep } = useTheme()
+  const { theme, toggleTheme } = useTheme()
 
   return (
     <>
-      <SiteHeader
-        onNavigate={navigate}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onWarmThemeSweep={warmThemeSweep}
-      />
+      <SiteHeader onNavigate={navigate} theme={theme} onToggleTheme={toggleTheme} />
 
       {route === '/privacy' ? (
         <PrivacyPage />
       ) : route === '/terms' ? (
         <TermsPage onNavigate={navigate} />
       ) : (
-        <LandingPage theme={theme} />
+        <LandingPage />
       )}
 
-      <SiteFooter onNavigate={navigate} theme={theme} />
+      <SiteFooter onNavigate={navigate} />
     </>
   )
 }
