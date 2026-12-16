@@ -19,13 +19,13 @@ export function TermsPage({ onNavigate }: TermsPageProps) {
 
       <article className="mx-auto max-w-[44rem]">
         <header className="mb-9 border-b border-[var(--hr-border)] pb-7">
-          <h1 className="font-brand text-[clamp(2.5rem,5vw,3.5rem)] leading-[1.08] font-normal tracking-[-0.015em] text-[var(--hr-text)]">
+          <h1 className="font-brand text-[clamp(2.25rem,4.5vw,3.15rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--hr-text)]">
             Terms of Use
           </h1>
           <p className="mt-2.5 text-[13px] text-[var(--hr-text-subtle)]">Effective 4 November 2026</p>
         </header>
 
-        <div className="space-y-3 text-[15.5px] leading-[1.7] text-[var(--hr-text-muted)] [&_a]:text-[var(--hr-accent-text)] [&_a]:underline [&_a]:underline-offset-3 [&_h2]:mt-9 [&_h2]:font-brand [&_h2]:text-[1.625rem] [&_h2]:leading-[1.2] [&_h2]:font-normal [&_h2]:tracking-[-0.01em] [&_h2]:text-[var(--hr-text)] [&_li+li]:mt-1.5 [&_strong]:font-semibold [&_strong]:text-[var(--hr-text)] [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:marker:text-[var(--hr-text-subtle)]">
+        <div className="space-y-3 text-[15.5px] leading-[1.7] text-[var(--hr-text-muted)] [&_a]:text-[var(--hr-accent-text)] [&_a]:underline [&_a]:underline-offset-3 [&_h2]:mt-9 [&_h2]:font-brand [&_h2]:text-[1.4rem] [&_h2]:leading-[1.25] [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:text-[var(--hr-text)] [&_li+li]:mt-1.5 [&_strong]:font-semibold [&_strong]:text-[var(--hr-text)] [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:marker:text-[var(--hr-text-subtle)]">
           <p>
             HomeoRemedica is operated by Rasagya Vatsal, Mandi, Himachal Pradesh, India. By using it
             you agree to these terms and to the{' '}

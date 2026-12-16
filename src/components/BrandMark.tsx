@@ -12,7 +12,7 @@ export function BrandMark({ className = 'size-6.5' }: { className?: string }) {
 
 export function BrandWordmark({ className = '' }: { className?: string }) {
   return (
-    <span className={`font-brand text-2xl leading-none font-normal tracking-[-0.01em] text-[var(--hr-text)] ${className}`}>
+    <span className={`font-brand text-[1.42rem] leading-none font-semibold tracking-[-0.02em] text-[var(--hr-text)] ${className}`}>
       <em className="text-[var(--hr-accent-text)] italic">Homeo</em>Remedica
     </span>
   )
