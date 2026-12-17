@@ -7,6 +7,20 @@
 * **corpus:** rename the source dataset to `dataset/corpus.json` and consolidate each release into
   one `corpus.sqlite` database with book-filtered retrieval.
 
+## [11.4.0](https://github.com/rasagyavatsal/homeoremedica-web/compare/v11.3.0...v11.4.0) (2026-12-17)
+
+
+### Features
+
+* pair Newsreader headings and answers with DM Sans controls ([133e895](https://github.com/rasagyavatsal/homeoremedica-web/commit/133e89542e4a7ac11db42b295ba96486594c9856))
+* use Manrope for branding, headings and replies ([18e2071](https://github.com/rasagyavatsal/homeoremedica-web/commit/18e20710d1223f53b0b387e14879ffd961df18bd))
+* use upright Fraunces and Manrope throughout ([de5691c](https://github.com/rasagyavatsal/homeoremedica-web/commit/de5691c508bfe8005f731119fe4e6e1609b8cbfe))
+
+
+### Bug Fixes
+
+* use Manrope on fallback pages and the Android video poster ([1afc5af](https://github.com/rasagyavatsal/homeoremedica-web/commit/1afc5afceb370c9397ed2093559bd07f453bf077))
+
 ## [11.3.0](https://github.com/rasagyavatsal/homeoremedica-web/compare/v11.2.0...v11.3.0) (2026-12-16)
 
 
