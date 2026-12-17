@@ -151,3 +151,16 @@ test('404.html includes favicon and theme-color and firebase.json sets baseline 
   assert.ok(headerKeys.has('referrer-policy'))
   assert.ok(headerKeys.has('x-frame-options'))
 })
+
+test('all HTML entry points share Manrope even without JavaScript', () => {
+  const css = readDist('fonts/manrope.css')
+  assert.match(css, /@font-face\s*{[^}]*font-family:\s*'Manrope'/)
+  assert.match(css, /body\s*{[^}]*font-family:\s*'Manrope'/)
+  const font = css.match(/url\('\/(fonts\/[^']+\.woff2)'\)/)?.[1]
+  assert.ok(font && fs.existsSync(path.join(distDir, font)), 'Missing bundled Manrope font')
+  for (const page of ['index.html', 'privacy/index.html', 'terms/index.html', '404.html']) {
+    const html = readDist(page)
+    assert.match(html, /<link rel="stylesheet" href="\/fonts\/manrope.css"/, page)
+    assert.doesNotMatch(html, /font-family:\s*system-ui/, page)
+  }
+})

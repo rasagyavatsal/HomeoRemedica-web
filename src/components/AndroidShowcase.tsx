@@ -34,7 +34,7 @@ export function AndroidShowcase() {
             controls
             playsInline
             preload="metadata"
-            poster="/media/poster-demo.svg"
+            poster={__DEMO_POSTER__}
             hidden={!videoReady}
             tabIndex={videoReady ? undefined : -1}
             aria-hidden={!videoReady}
@@ -59,7 +59,9 @@ export function AndroidShowcase() {
           </div>
 
           <div className="flex items-center gap-2.5 border-b border-[var(--hr-border)] bg-[var(--hr-phone-surface)] px-4 pt-1 pb-2.5 text-xs font-medium">
-            <span className="text-[var(--hr-text-muted)]">☰</span>
+            <svg aria-hidden="true" className="size-3.5 text-[var(--hr-text-muted)]" viewBox="0 0 16 16">
+              <path stroke="currentColor" strokeWidth="1.5" d="M1 3h14M1 8h14M1 13h14" />
+            </svg>
             <span className="truncate text-[var(--hr-text)]">Compare Bryonia and Rhus tox</span>
           </div>
 
