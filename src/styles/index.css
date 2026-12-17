@@ -10,16 +10,8 @@
   src: url('/fonts/manrope-latin-wght-normal.woff2') format('woff2');
 }
 
-@font-face {
-  font-family: 'Fraunces';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('/fonts/fraunces-latin-wght-normal.woff2') format('woff2');
-}
-
 @theme {
-  --font-brand: 'Fraunces', Georgia, serif;
+  --font-brand: var(--font-sans);
   --font-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
