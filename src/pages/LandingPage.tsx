@@ -10,7 +10,7 @@ export function LandingPage() {
       <section className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-5 py-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:grid-rows-[1.05fr_0.95fr] lg:gap-x-[clamp(2.5rem,5vw,5rem)] lg:gap-y-8 lg:py-10">
         <div className="flex flex-col items-center text-center lg:col-start-1 lg:row-start-1 lg:items-start lg:self-end lg:text-left">
           <h1 className="font-brand max-w-full text-[clamp(min(2.6rem,12vw),4.8vw,4.2rem)] leading-[1.05] font-semibold tracking-[-0.025em] text-[var(--hr-text)]">
-            AI for <span className="text-[var(--hr-accent-text)]">Homeopathy</span>
+            AI for <span className="text-[var(--hr-accent-text)] italic">Homeopathy</span>
           </h1>
           <p className="mt-4.5 max-w-[34rem] text-lg leading-[1.6] text-[var(--hr-text-muted)]">
             A reference tool for homeopathy doctors and practitioners, built on classical materia
