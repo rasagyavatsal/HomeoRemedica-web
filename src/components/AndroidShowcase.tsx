@@ -68,12 +68,12 @@ export function AndroidShowcase() {
               Compare Bryonia and Rhus tox for joint pains
             </div>
 
-            <div className="flex flex-col gap-1">
+            <div className="font-brand flex flex-col gap-1 text-sm">
               <div className="font-semibold text-[var(--hr-text)]">Boericke’s Materia Medica</div>
               <p>
                 <strong className="font-semibold">Bryonia:</strong> Stitching, tearing joint pains
                 worse from least motion; better from rest and pressure{' '}
-                <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] border border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)] px-1 text-xs leading-none font-semibold text-[var(--hr-accent-text)]">
+                <span className="font-sans inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] border border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)] px-1 text-xs leading-none font-semibold text-[var(--hr-accent-text)]">
                   1
                 </span>
                 .
@@ -81,22 +81,22 @@ export function AndroidShowcase() {
               <p>
                 <strong className="font-semibold">Rhus tox:</strong> Stiff and painful on first
                 movement, relieved by continued motion and warmth{' '}
-                <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] border border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)] px-1 text-xs leading-none font-semibold text-[var(--hr-accent-text)]">
+                <span className="font-sans inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] border border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)] px-1 text-xs leading-none font-semibold text-[var(--hr-accent-text)]">
                   2
                 </span>
                 .
               </p>
             </div>
 
-            <div className="flex flex-col gap-1">
+            <div className="font-brand flex flex-col gap-1 text-sm">
               <div className="font-semibold text-[var(--hr-text)]">Allen’s Keynotes</div>
               <p>
                 Bryonia lies on the painful side{' '}
-                <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] border border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)] px-1 text-xs leading-none font-semibold text-[var(--hr-accent-text)]">
+                <span className="font-sans inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] border border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)] px-1 text-xs leading-none font-semibold text-[var(--hr-accent-text)]">
                   3
                 </span>
                 ; Rhus tox grows restless from stiffness{' '}
-                <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] border border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)] px-1 text-xs leading-none font-semibold text-[var(--hr-accent-text)]">
+                <span className="font-sans inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] border border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)] px-1 text-xs leading-none font-semibold text-[var(--hr-accent-text)]">
                   4
                 </span>
                 .
