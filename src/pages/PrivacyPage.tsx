@@ -9,7 +9,7 @@ export function PrivacyPage() {
           <h1 className="font-brand text-[clamp(2.25rem,4.5vw,3.15rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--hr-text)]">
             Privacy Policy
           </h1>
-          <p className="mt-2.5 text-[13px] text-[var(--hr-text-subtle)]">Effective 4 November 2026</p>
+          <p className="mt-2.5 text-[13px] text-[var(--hr-text-subtle)]">Effective 21 December 2026</p>
         </header>
 
         <div className="space-y-3 text-[15.5px] leading-[1.7] text-[var(--hr-text-muted)] [&_a]:text-[var(--hr-accent-text)] [&_a]:underline [&_a]:underline-offset-3 [&_h2]:mt-9 [&_h2]:font-brand [&_h2]:text-[1.4rem] [&_h2]:leading-[1.25] [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:text-[var(--hr-text)] [&_h2:first-child]:mt-0 [&_li+li]:mt-1.5 [&_strong]:font-semibold [&_strong]:text-[var(--hr-text)] [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:marker:text-[var(--hr-text-subtle)]">
@@ -28,9 +28,9 @@ export function PrivacyPage() {
               holds these; we never see your password.
             </li>
             <li>
-              <strong>Chats.</strong> Signed in with a verified email, your questions and the
-              answers are saved to your account. Signed out, chats stay on your device and are not
-              stored by us.
+              <strong>Chats.</strong> Your questions and the answers are saved to your account, or
+              to an anonymous session on our servers when you use the app without signing in. If
+              you sign in later, your anonymous session moves into your account.
             </li>
             <li>
               <strong>Ratings.</strong> When you rate an answer, we keep the question, the answer,
@@ -56,15 +56,12 @@ export function PrivacyPage() {
           <h2>Who processes it</h2>
           <ul>
             <li>
-              <strong>Google Cloud and Firebase</strong> host the service, sign you in and store
-              accounts, chats and ratings in India (asia-south1).
+              <strong>Google Cloud and Firebase</strong> host the service and HomoeoLM-1 memory
+              model, sign you in and store accounts, chats and ratings.
             </li>
             <li>
-              <strong>OpenRouter</strong> receives each question to search the books.
-            </li>
-            <li>
-              <strong>Z.AI</strong> receives each question, the recent conversation and the
-              passages found, to write the answer.
+              <strong>OpenRouter</strong> receives each question, recent conversation context, and
+              retrieved historical notes to prepare the answer.
             </li>
           </ul>
           <p>These providers may process data outside India under their own terms.</p>

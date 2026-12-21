@@ -74,40 +74,20 @@ export function AndroidShowcase() {
               <div className="font-semibold text-[var(--hr-text)]">Boericke’s Materia Medica</div>
               <p>
                 <strong className="font-semibold">Bryonia:</strong> Stitching, tearing joint pains
-                worse from least motion; better from rest and pressure{' '}
-                <span className="font-sans inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] border border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)] px-1 text-xs leading-none font-semibold text-[var(--hr-accent-text)]">
-                  1
-                </span>
-                .
+                worse from least motion; better from rest and pressure.
               </p>
               <p>
                 <strong className="font-semibold">Rhus tox:</strong> Stiff and painful on first
-                movement, relieved by continued motion and warmth{' '}
-                <span className="font-sans inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] border border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)] px-1 text-xs leading-none font-semibold text-[var(--hr-accent-text)]">
-                  2
-                </span>
-                .
+                movement, relieved by continued motion and warmth.
               </p>
             </div>
 
             <div className="font-brand flex flex-col gap-1 text-sm">
               <div className="font-semibold text-[var(--hr-text)]">Allen’s Keynotes</div>
               <p>
-                Bryonia lies on the painful side{' '}
-                <span className="font-sans inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] border border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)] px-1 text-xs leading-none font-semibold text-[var(--hr-accent-text)]">
-                  3
-                </span>
-                ; Rhus tox grows restless from stiffness{' '}
-                <span className="font-sans inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] border border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)] px-1 text-xs leading-none font-semibold text-[var(--hr-accent-text)]">
-                  4
-                </span>
-                .
+                Bryonia lies on the painful side; Rhus tox grows restless from stiffness.
               </p>
             </div>
-
-            <span className="inline-flex self-start rounded-full border border-[var(--hr-border)] bg-[var(--hr-phone-surface)] px-3 py-1 text-xs font-medium text-[var(--hr-text)]">
-              6 references
-            </span>
           </div>
 
           <div className="bg-[var(--hr-phone-bg)] pt-2 pb-2.5">
