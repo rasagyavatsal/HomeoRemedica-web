@@ -3,6 +3,7 @@
 import type {
   AnswerRatings,
   ChatList,
+  ChatMode,
   ChatRatings,
   ChatSummary,
   ChatTurn,
@@ -11,8 +12,8 @@ import type {
   SavedConversation,
   SavedMessage,
 } from './contracts.ts'
-import { ApiError, ShownError, apiUrl, failure } from './api.ts'
-import { type Conversation, savedMessages, titleFrom } from './conversation.ts'
+import { ApiError, INTERRUPTED_DETAIL, ShownError, apiUrl, failure } from './api.ts'
+import { type Conversation, type Message, savedMessages, titleFrom } from './conversation.ts'
 
 export interface ChatLibrary {
   /** Saved chats, newest first. */
@@ -22,12 +23,25 @@ export interface ChatLibrary {
   remove(id: string): Promise<void>
 }
 
+export interface RatingClient {
+  rate(id: string, feedback: Feedback): Promise<void>
+  ratings(chatId: string): Promise<Record<number, AnswerRatings>>
+}
+
 export const MAX_LOCAL_CHATS = 50
 const LIBRARY_KEY = 'homeoremedica.library.v1'
 const OPEN_CHAT_KEY = 'homeoremedica.openChat'
+const PENDING_KEY = 'homeoremedica.pending.v1'
+const MODE_KEY = 'homeoremedica.mode'
 
 interface StoredChat extends ChatSummary {
   messages: SavedMessage[]
+  history: ChatTurn[]
+  summary?: string
+}
+
+interface StoredPendingChat extends ChatSummary {
+  messages: Message[]
   history: ChatTurn[]
   summary?: string
 }
@@ -64,7 +78,7 @@ export class LocalLibrary implements ChatLibrary {
     const chat = this.all().find((stored) => stored.id === id)
     if (!chat) return null
     const { title, updatedAt, messages, history, summary } = chat
-    return { id, title, updatedAt, messages, history, summary }
+    return { id, title, updatedAt, messages, history, ...(summary !== undefined ? { summary } : {}) }
   }
 
   async save(conversation: Conversation): Promise<ChatSummary> {
@@ -72,7 +86,7 @@ export class LocalLibrary implements ChatLibrary {
       ...summarize(conversation),
       messages: savedMessages(conversation.messages),
       history: conversation.history,
-      summary: conversation.summary,
+      ...(conversation.summary !== undefined ? { summary: conversation.summary } : {}),
     }
     this.#write([chat, ...this.all().filter((stored) => stored.id !== chat.id)].slice(0, MAX_LOCAL_CHATS))
     return summarize(conversation)
@@ -105,15 +119,30 @@ export class LocalLibrary implements ChatLibrary {
   }
 }
 
-/** Chats saved to the signed-in account through the API. */
-export class AccountLibrary implements ChatLibrary {
+/**
+ * Chats and ratings saved to Firebase through the API. When `hasSession` is false (a guest who has not
+ * saved or rated anything yet), reads stay empty and the first write calls `ensureSession` to start an
+ * anonymous Firebase session.
+ */
+export class AccountLibrary implements ChatLibrary, RatingClient {
   readonly #token: () => Promise<string>
+  readonly #hasSession: () => boolean
+  readonly #ensureSession: () => Promise<void>
 
-  constructor(token: () => Promise<string>) {
+  constructor(
+    token: () => Promise<string>,
+    {
+      hasSession = () => true,
+      ensureSession = async () => {},
+    }: { hasSession?: () => boolean; ensureSession?: () => Promise<void> } = {},
+  ) {
     this.#token = token
+    this.#hasSession = hasSession
+    this.#ensureSession = ensureSession
   }
 
-  async #request(path: string, init: RequestInit = {}): Promise<Response> {
+  async #request(path: string, init: RequestInit = {}, createIfMissing = false): Promise<Response> {
+    if (createIfMissing && !this.#hasSession()) await this.#ensureSession()
     const headers = new Headers(init.headers)
     headers.set('Authorization', `Bearer ${await this.#token()}`)
     const response = await fetch(apiUrl(path), { ...init, headers })
@@ -122,10 +151,12 @@ export class AccountLibrary implements ChatLibrary {
   }
 
   async list(): Promise<ChatSummary[]> {
+    if (!this.#hasSession()) return []
     return ((await (await this.#request('/api/chats')).json()) as ChatList).chats
   }
 
   async open(id: string): Promise<Conversation | null> {
+    if (!this.#hasSession()) return null
     let chat: SavedConversation
     try {
       chat = (await (await this.#request(`/api/chats/${encodeURIComponent(id)}`)).json()) as SavedConversation
@@ -137,10 +168,10 @@ export class AccountLibrary implements ChatLibrary {
     return {
       id,
       title: titleFrom(title),
-      updatedAt: 0,
+      updatedAt: typeof chat.updatedAt === 'number' ? chat.updatedAt : 0,
       messages: chat.messages,
       history: chat.history,
-      summary: chat.summary,
+      ...(chat.summary !== undefined ? { summary: chat.summary } : {}),
     }
   }
 
@@ -150,38 +181,113 @@ export class AccountLibrary implements ChatLibrary {
       updatedAt: conversation.updatedAt,
       messages: savedMessages(conversation.messages),
       history: conversation.history,
-      summary: conversation.summary,
+      ...(conversation.summary !== undefined ? { summary: conversation.summary } : {}),
     }
-    const response = await this.#request(`/api/chats/${encodeURIComponent(conversation.id)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(chat),
-    })
+    const response = await this.#request(
+      `/api/chats/${encodeURIComponent(conversation.id)}`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(chat),
+      },
+      true,
+    )
     return (await response.json()) as ChatSummary
   }
 
   async remove(id: string): Promise<void> {
+    if (!this.#hasSession()) return
     await this.#request(`/api/chats/${encodeURIComponent(id)}`, { method: 'DELETE' })
   }
 
   /** Save the ratings of one answer, replacing any sent for it before. */
   async rate(id: string, feedback: Feedback): Promise<void> {
-    await this.#request(`/api/feedback/${encodeURIComponent(id)}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(feedback),
-    })
+    await this.#request(
+      `/api/feedback/${encodeURIComponent(id)}`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(feedback),
+      },
+      true,
+    )
   }
 
   /** The ratings saved for a chat's answers, by message id. */
   async ratings(chatId: string): Promise<Record<number, AnswerRatings>> {
+    if (!this.#hasSession()) return {}
     return ((await (await this.#request(`/api/chats/${encodeURIComponent(chatId)}/feedback`)).json()) as ChatRatings).ratings
+  }
+
+  /** Move an anonymous guest session's chats and ratings into this signed-in account. */
+  async merge(fromToken: string): Promise<void> {
+    await this.#request('/api/account/merge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fromToken }),
+    })
   }
 
   /** Delete every chat and then the account itself. */
   async deleteAccount(): Promise<void> {
     await this.#request('/api/account', { method: 'DELETE' })
   }
+}
+
+/**
+ * Library used while an email sign-up is unverified: reads include guest chats already linked to
+ * the account on the server, while new saves stay in this browser until the email is verified.
+ */
+export class UnverifiedLibrary implements ChatLibrary {
+  readonly #local: ChatLibrary
+  readonly #remote: ChatLibrary
+
+  constructor(local: ChatLibrary, remote: ChatLibrary) {
+    this.#local = local
+    this.#remote = remote
+  }
+
+  async list(): Promise<ChatSummary[]> {
+    const device = await this.#local.list()
+    let account: ChatSummary[] = []
+    try {
+      account = await this.#remote.list()
+    } catch {
+      account = []
+    }
+    const seen = new Set<string>()
+    return [...device, ...account]
+      .filter((chat) => (seen.has(chat.id) ? false : (seen.add(chat.id), true)))
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+  }
+
+  async open(id: string): Promise<Conversation | null> {
+    const localChat = await this.#local.open(id)
+    if (localChat) return localChat
+    try {
+      return await this.#remote.open(id)
+    } catch {
+      return null
+    }
+  }
+
+  save(conversation: Conversation): Promise<ChatSummary> {
+    return this.#local.save(conversation)
+  }
+
+  async remove(id: string): Promise<void> {
+    const onDevice = (await this.#local.open(id)) !== null
+    if (onDevice) await this.#local.remove(id)
+    try {
+      await this.#remote.remove(id)
+    } catch (error) {
+      if (!onDevice) throw error
+    }
+  }
+}
+
+export function isRatingClient(library: ChatLibrary | null): library is ChatLibrary & RatingClient {
+  return library instanceof AccountLibrary
 }
 
 /**
@@ -213,18 +319,95 @@ function isStoredChat(value: unknown): value is StoredChat {
   )
 }
 
-/** The chat this tab had open, so a reload returns to it. */
+/** The chat this browser last had open, so reloading or reopening returns to it. */
 export const openChat = {
   get(): string | null {
-    return safeStorage('sessionStorage')?.getItem(OPEN_CHAT_KEY) ?? null
+    return safeStorage('localStorage')?.getItem(OPEN_CHAT_KEY) ?? null
   },
   set(id: string | null): void {
-    const storage = safeStorage('sessionStorage')
+    const storage = safeStorage('localStorage')
     try {
       if (id) storage?.setItem(OPEN_CHAT_KEY, id)
       else storage?.removeItem(OPEN_CHAT_KEY)
     } catch {
       // Not remembering the open chat only costs a reload its place.
+    }
+  },
+}
+
+/** Keeps an in-flight or failed question in localStorage so reloading does not lose it. */
+export const pendingAnswer = {
+  get(): Conversation | null {
+    const raw = safeStorage('localStorage')?.getItem(PENDING_KEY)
+    if (!raw) return null
+    try {
+      const parsed = JSON.parse(raw) as unknown
+      if (!isStoredChat(parsed)) return null
+      const pending = parsed as StoredPendingChat
+      const last = pending.messages.at(-1)
+      const messages: Message[] =
+        last?.status === 'streaming'
+          ? [
+              ...pending.messages.slice(0, -1),
+              { ...last, status: 'error', error: INTERRUPTED_DETAIL, retryable: true, progress: undefined },
+            ]
+          : pending.messages
+      return {
+        id: pending.id,
+        title: pending.title,
+        updatedAt: pending.updatedAt,
+        messages,
+        history: pending.history,
+        ...(pending.summary !== undefined ? { summary: pending.summary } : {}),
+      }
+    } catch {
+      return null
+    }
+  },
+  save(conversation: Conversation): void {
+    if (!conversation.messages.length) return
+    const storage = safeStorage('localStorage')
+    try {
+      const snapshot: StoredPendingChat = {
+        id: conversation.id,
+        title: conversation.title,
+        updatedAt: conversation.updatedAt > 0 ? conversation.updatedAt : Date.now(),
+        messages: conversation.messages.map(({ progress: _, ...rest }) => rest),
+        history: conversation.history,
+        ...(conversation.summary !== undefined ? { summary: conversation.summary } : {}),
+      }
+      storage?.setItem(PENDING_KEY, JSON.stringify(snapshot))
+    } catch {
+      // Best-effort pending persistence.
+    }
+  },
+  clear(id?: string | null): void {
+    const storage = safeStorage('localStorage')
+    if (!storage) return
+    try {
+      if (id) {
+        const current = pendingAnswer.get()
+        if (current && current.id !== id) return
+      }
+      storage.removeItem(PENDING_KEY)
+    } catch {
+      // Ignore storage failures.
+    }
+  },
+}
+
+/** The selected HomeoLM-1 answer mode (`fast` or `deep`). */
+export const answerMode = {
+  get(): ChatMode {
+    return safeStorage('localStorage')?.getItem(MODE_KEY) === 'deep' ? 'deep' : 'fast'
+  },
+  set(mode: ChatMode): void {
+    const storage = safeStorage('localStorage')
+    try {
+      if (mode === 'fast') storage?.removeItem(MODE_KEY)
+      else storage?.setItem(MODE_KEY, mode)
+    } catch {
+      // Ignore storage failures.
     }
   },
 }

@@ -3,13 +3,11 @@ import { z } from 'zod'
 export const MAX_TURN_CHARS = 4_000
 export const MAX_HISTORY_TURNS = 20
 export const MAX_HISTORY_CHARS = 16_000
-export const MAX_RETRIEVAL_QUERY_CHARS = 8_000
 export const MAX_CITATION_TEXT_CHARS = 8_000
-export const MAX_GENERATION_PROMPT_CHARS = 64_000
 export const MAX_GENERATED_ANSWER_CHARS = 12_000
-/** How many symptoms a case is searched by, at most, as the rewrite model splits them. */
-export const MAX_SYMPTOMS = 100
-export const MAX_SYMPTOM_CHARS = 200
+
+export const ChatModeSchema = z.enum(['fast', 'deep'], { error: 'mode must be "fast" or "deep"' })
+export type ChatMode = z.output<typeof ChatModeSchema>
 
 function text(field: string) {
   return z
@@ -31,8 +29,8 @@ export const ChatRequestSchema = z
       message: text('message'),
       history: historySchema().default([]),
       summary: text('summary').optional(),
+      mode: ChatModeSchema.default('fast'),
       // Sent by Android 3.8.0 and older for a chat saved with confirmed symptoms, and ignored.
-      // Remove them in the release after this one.
       symptoms: z.unknown().optional(),
       diseases: z.unknown().optional(),
     },
@@ -44,7 +42,12 @@ export const ChatRequestSchema = z
   .transform(({ symptoms: _symptoms, diseases: _diseases, ...request }) => request)
 
 function historySchema() {
-  return z.array(ChatTurnSchema).max(MAX_HISTORY_TURNS, { error: `history must not exceed ${MAX_HISTORY_TURNS} turns` })
+  return z
+    .array(ChatTurnSchema)
+    .max(MAX_HISTORY_TURNS, { error: `history must not exceed ${MAX_HISTORY_TURNS} turns` })
+    .refine((turns) => turns.every((turn, index) => index === 0 || turn.role !== turns[index - 1]!.role), {
+      error: 'history turns must alternate between user and assistant',
+    })
 }
 
 /** The latest exchange, which compaction keeps word for word so follow-ups still resolve. */
@@ -80,76 +83,35 @@ export interface BookSummary {
   author: string | null
 }
 
-export interface RetrievedSource {
-  chunkId: string
-  bookId: string
-  bookTitle: string
-  author: string | null
-  /** Null for chunks about principles rather than a remedy, such as the Organon's, and for rubrics. */
-  remedyName: string | null
-  sectionTitle: string
-  passageIndexes: readonly number[]
-  text: string
-  /** The passage's fused search score; 0 for a rubric, which the search does not rank. */
-  score: number
-}
-
-/** A remedy that a repertory ranks among the first for a case. */
-export interface RankedRemedy {
-  remedyName: string
-  /**
-   * The case's symptoms the remedy covers. `source` is the
-   * place, from 1, of the rubric among the retrieved sources that lists the remedy for a symptom.
-   */
-  matched: readonly { text: string; source?: number }[]
-}
-
-/** One repertory's leading remedies for a case, best first. */
-export interface RepertoryRanking {
-  bookTitle: string
-  remedies: readonly RankedRemedy[]
-}
-
-/** What an answer is generated from. */
-export interface Retrieval {
-  /** The books' passages, book by book, then the repertory rubrics that `repertories` point to. */
-  sources: readonly RetrievedSource[]
-  /** Each repertory's leading remedies; a repertory that ranks none for the question is left out. */
-  repertories: readonly RepertoryRanking[]
-}
-
+/** Retained for compatibility with saved chats and older clients; HomeoLM-1 returns none. */
 export interface Citation {
   id: string
   bookId: string
   bookTitle: string
   author: string | null
-  /** Null for chunks about principles rather than a remedy, such as the Organon's. */
   remedyName: string | null
   sectionTitle: string
   passageIndexes: readonly number[]
   text: string
 }
 
-/** The corpus every answer cites; it leads each citation id. */
-export const CORPUS_VERSION = 'homeoremedica'
+/** The corpus every answer comes from. */
+export const CORPUS_VERSION = 'homeolm-1'
 
 export interface ChatResponse {
   answer: string
   corpusVersion: string
   model: string
+  /** Always empty for HomeoLM-1; kept on the wire for older clients. */
   sources: readonly Citation[]
   /** The context a nearly full chat was condensed into before it was answered. */
   compacted?: CompactResponse
 }
 
-/** Optional progress callbacks for a chat request. */
-/** A model call the caller can stop, as when the browser gives up on its request. */
-export interface Cancellable {
-  signal?: AbortSignal | undefined
-}
-
 export interface ChatOptions {
-  /** Receives the citations once retrieval finishes, before any answer text. */
+  /** Receives each stage label while HomeoLM-1 retrieves and prepares the answer. */
+  onProgress?: ((stage: string) => void) | undefined
+  /** Receives the citation list (empty for HomeoLM-1) before any answer text. */
   onSources?: ((sources: readonly Citation[]) => void) | undefined
   /** Receives each piece of answer text as it is generated. */
   onText?: ((text: string) => void) | undefined
@@ -160,13 +122,6 @@ export interface ChatOptions {
 export interface BookCatalog {
   books: readonly BookSummary[]
 }
-
-/**
- * Whether a question describes a patient, whose symptoms are searched in the repertories, asks
- * about anything else the books could answer, or has nothing to do with homoeopathy, medicine or a
- * patient, and so is not searched for at all.
- */
-export type QuestionKind = 'case' | 'question' | 'off-topic'
 
 /** `POST /api/chat`: the answer plus the trimmed history and the summary to send with the next question. */
 export interface WebChatResponse extends Omit<ChatResponse, 'compacted'> {
@@ -195,7 +150,64 @@ export interface ClientConfig {
   auth: AuthConfig | null
   /** Android builds with a lower versionCode must update before they are used; 0 when none must. */
   minAndroidVersionCode: number
+  /** Whether paid subscriptions and monthly usage limits are active on this server. */
+  billingEnabled: boolean
 }
+
+export const FREE_FAST_LIMIT = 15
+export const FREE_DEEP_LIMIT = 2
+export const PRO_DEEP_LIMIT = 60
+export const PRO_PRICE_LABEL = '₹1,000 / month'
+
+export type BillingPlan = 'free' | 'pro'
+
+export type SubscriptionStatus =
+  | 'none'
+  | 'pending'
+  | 'active'
+  | 'on_hold'
+  | 'paused'
+  | 'cancelled'
+  | 'failed'
+  | 'expired'
+  | 'past_due'
+
+export interface UsageQuota {
+  fastUsed: number
+  /** Null means unlimited fair-use (still guarded by rate limits). */
+  fastLimit: number | null
+  deepUsed: number
+  deepLimit: number
+  /** ISO timestamp when usage resets. */
+  periodEnd: string
+}
+
+/** `GET /api/billing/status`: the signed-in user's plan and current usage allowance. */
+export interface BillingStatus {
+  enabled: boolean
+  plan: BillingPlan
+  status: SubscriptionStatus
+  cancelAtPeriodEnd: boolean
+  currentPeriodStart: string | null
+  currentPeriodEnd: string | null
+  usage: UsageQuota
+  priceLabel: string
+  /** True when the user has a Dodo customer profile and can open the customer portal. */
+  canManage: boolean
+}
+
+/** `POST /api/billing/checkout` */
+export interface CheckoutResponse {
+  checkoutUrl: string
+}
+
+/** `POST /api/billing/portal` */
+export interface PortalResponse {
+  portalUrl: string
+}
+
+/** `POST /api/billing/checkout`: takes no client-controlled pricing fields. */
+export const CheckoutRequestSchema = z.strictObject({})
 
 export const MAX_SAVED_MESSAGES = 400
 export const MAX_CHAT_TITLE_CHARS = 200
@@ -222,12 +234,18 @@ export const SavedMessageSchema = z.strictObject({
   role: z.enum(['user', 'assistant']),
   content: z.string().max(MAX_GENERATED_ANSWER_CHARS),
   sources: z.array(SavedCitationSchema).max(MAX_SAVED_SOURCES).optional(),
+  status: z.enum(['stopped']).optional(),
 })
 
-/** `PUT /api/chats/:id`: the whole chat, as the browser shows it. */
+/** `PUT /api/chats/:id`: the whole chat, as the client shows it. */
 export const SavedChatSchema = z.strictObject(
   {
-    title: z.string().min(1).max(MAX_CHAT_TITLE_CHARS),
+    title: z
+      .string()
+      .min(1)
+      .max(MAX_CHAT_TITLE_CHARS)
+      .refine((value) => value.trim() !== '', { error: 'title must not be blank' })
+      .transform((value) => value.trim()),
     updatedAt: z.number().int().nonnegative(),
     messages: z
       .array(SavedMessageSchema)
@@ -259,6 +277,7 @@ export interface SavedConversation {
   messages: SavedMessage[]
   history: ChatTurn[]
   summary?: string
+  updatedAt?: number
 }
 
 const RatingSchema = z.enum(['up', 'down'])
@@ -274,16 +293,13 @@ const RatedSourceSchema = z.strictObject({
   rating: RatingSchema.nullable(),
 })
 
-/** `PUT /api/feedback/:id`: a user's rating of one answer and of its sources. */
+/** `PUT /api/feedback/:id`: a user's rating of one answer and any legacy sources. */
 export const FeedbackSchema = z.strictObject(
   {
     question: z.string().min(1).max(MAX_TURN_CHARS),
     answer: z.string().min(1).max(MAX_GENERATED_ANSWER_CHARS),
     rating: RatingSchema.nullable(),
-    /** In the order they were retrieved, so a source's position is its rank. */
     sources: z.array(RatedSourceSchema).max(MAX_SAVED_SOURCES),
-    // Both default for pages loaded before they existed.
-    /** What was wrong with an answer rated down. */
     reasons: z
       .array(FeedbackReasonSchema)
       .refine((reasons) => new Set(reasons).size === reasons.length, { error: 'reasons must not repeat' })
@@ -304,7 +320,7 @@ export type Rating = z.output<typeof RatingSchema>
 export type FeedbackReason = z.output<typeof FeedbackReasonSchema>
 export type Feedback = z.output<typeof FeedbackSchema>
 
-/** An answer's ratings: its own, each source's by its number in the answer from 1, and why. */
+/** An answer's ratings: its own, any legacy source ratings by number from 1, and why. */
 export interface AnswerRatings {
   answer: Rating | null
   sources: Record<number, Rating>
@@ -317,6 +333,14 @@ export interface ChatRatings {
   ratings: Record<number, AnswerRatings>
 }
 
+/** `POST /api/account/merge`: move an anonymous guest session's chats and ratings into the signed-in account. */
+export const MergeAccountRequestSchema = z.strictObject(
+  { fromToken: z.string().min(1) },
+  { error: (issue) => (issue.code === 'unrecognized_keys' ? 'unexpected request field' : undefined) },
+)
+
+export type MergeAccountRequest = z.output<typeof MergeAccountRequestSchema>
+
 /** The parts of feedback that `answerRatings` reads. */
 export type SavedRatings = Pick<Feedback, 'rating' | 'sources' | 'reasons' | 'comment'>
 
@@ -327,24 +351,4 @@ export function answerRatings({ rating, sources, reasons, comment }: SavedRating
     if (source.rating) rated[index + 1] = source.rating
   }
   return { answer: rating, sources: rated, reasons, comment }
-}
-
-export interface Retriever {
-  /**
-   * `limit` is how many passages each book gives; the rubrics come on top of them. An off-topic
-   * question gets nothing. `signal` stops every request it makes.
-   */
-  retrieve(request: ChatRequest, options: { limit: number } & Cancellable): Promise<Retrieval>
-}
-
-export interface GenerateOptions {
-  systemInstruction: string
-  /** Receives each piece of answer text as the provider streams it. */
-  onText?: ((text: string) => void) | undefined
-  signal?: AbortSignal | undefined
-}
-
-export interface AnswerGenerator {
-  readonly model: string
-  generate(prompt: string, options: GenerateOptions): Promise<string>
 }

@@ -1,33 +1,45 @@
-import {
-  type FormEvent,
-  type KeyboardEvent,
-  type Ref,
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import { type FormEvent, type KeyboardEvent, type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react'
 
-import { ArrowUpIcon, StopIcon } from './icons.tsx'
+import type { ChatMode } from './contracts.ts'
+import { ArrowUpIcon, CheckIcon, StopIcon } from './icons.tsx'
 
 // The server's limit on one question.
-const MAX_QUESTION_CHARS = 4_000
-const COUNTER_FROM = MAX_QUESTION_CHARS - 500
+export const MAX_QUESTION_CHARS = 4_000
+export const COUNTER_FROM = MAX_QUESTION_CHARS - 500
+
+const MODES: { value: ChatMode; label: string }[] = [
+  { value: 'fast', label: 'Fast' },
+  { value: 'deep', label: 'Deep' },
+]
 
 export interface ComposerHandle {
   focus(): void
 }
 
 interface ComposerProps {
+  draft: string
+  onDraftChange: (value: string) => void
+  mode: ChatMode
+  onModeChange: (mode: ChatMode) => void
+  compact?: boolean
   busy: boolean
   onAsk: (question: string) => void
   onStop: () => void
   ref?: Ref<ComposerHandle>
 }
 
-/** The question box: Enter sends, Shift+Enter adds a line. */
-export function Composer({ busy, onAsk, onStop, ref }: ComposerProps) {
-  const [draft, setDraft] = useState('')
+/** The question box: Enter sends, Shift+Enter adds a line, with the HomeoLM-1 Fast/Deep toggle. */
+export function Composer({
+  draft,
+  onDraftChange,
+  mode,
+  onModeChange,
+  compact = false,
+  busy,
+  onAsk,
+  onStop,
+  ref,
+}: ComposerProps) {
   const field = useRef<HTMLTextAreaElement>(null)
   useImperativeHandle(ref, () => ({ focus: () => field.current?.focus() }), [])
 
@@ -45,7 +57,7 @@ export function Composer({ busy, onAsk, onStop, ref }: ComposerProps) {
     event?.preventDefault()
     if (!canSend) return
     onAsk(draft)
-    setDraft('')
+    onDraftChange('')
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -67,26 +79,50 @@ export function Composer({ busy, onAsk, onStop, ref }: ComposerProps) {
         rows={1}
         value={draft}
         maxLength={MAX_QUESTION_CHARS}
-        placeholder="Ask about a remedy, symptom or principle…"
-        onChange={(event) => setDraft(event.target.value)}
+        placeholder={compact ? 'Ask about a remedy or symptom…' : 'Ask about a remedy, symptom or principle…'}
+        onChange={(event) => onDraftChange(event.target.value.slice(0, MAX_QUESTION_CHARS))}
         onKeyDown={onKeyDown}
         autoFocus
       />
-      <div className="composer-actions">
-        {draft.length >= COUNTER_FROM && (
-          <span className="composer-count" aria-live="polite">
-            {draft.length.toLocaleString()} / {MAX_QUESTION_CHARS.toLocaleString()}
-          </span>
-        )}
-        {busy ? (
-          <button type="button" className="send-button" onClick={onStop} aria-label="Stop answering">
-            <StopIcon />
-          </button>
-        ) : (
-          <button type="submit" className="send-button" disabled={!canSend} aria-label="Send question">
-            <ArrowUpIcon />
-          </button>
-        )}
+      {draft.length >= COUNTER_FROM && (
+        <span className="composer-count" aria-live="polite">
+          {draft.length.toLocaleString()} / {MAX_QUESTION_CHARS.toLocaleString()}
+        </span>
+      )}
+      <div className="composer-bar">
+        <div className="mode-toggle" role="radiogroup" aria-label="Answer mode">
+          {MODES.map((option) => {
+            const checked = mode === option.value
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={checked}
+                className="mode-option"
+                data-selected={checked || undefined}
+                disabled={busy}
+                onClick={() => {
+                  if (!checked) onModeChange(option.value)
+                }}
+              >
+                {checked && <CheckIcon />}
+                <span>{option.label}</span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="composer-actions">
+          {busy ? (
+            <button type="button" className="send-button send-button-stop" onClick={onStop} aria-label="Stop answering">
+              <StopIcon />
+            </button>
+          ) : (
+            <button type="submit" className="send-button" disabled={!canSend} aria-label="Send question">
+              <ArrowUpIcon />
+            </button>
+          )}
+        </div>
       </div>
     </form>
   )

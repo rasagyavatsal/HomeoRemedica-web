@@ -1,13 +1,9 @@
 /*
- * Design tokens, in three tiers:
- *   1. Primitives: raw scales (colour ramps, sizes, durations). Nothing outside this file uses them.
- *   2. Semantic tokens: roles such as surface, text and accent. Light and dark themes remap only these.
- *   3. Components read semantic tokens and never hard-code a value.
+ * Design tokens for the HomeoRemedica chat app, aligned with the warm paper + herb green + Manrope palette
+ * in src/styles/index.css.
  */
 
 :root {
-  /* ---- 1. Primitives ---------------------------------------------------- */
-
   /* Paper: warm neutrals, light to dark. */
   --paper-0: #ffffff;
   --paper-50: #fbfaf6;
@@ -16,7 +12,7 @@
   --paper-200: #e7e3d8;
   --paper-300: #d6d1c3;
   --paper-400: #aaa496;
-  --paper-500: #8a8577;
+  --paper-500: #706b60;
   --paper-600: #66625a;
   --paper-700: #46433d;
   --paper-800: #2c2a26;
@@ -49,8 +45,7 @@
   --ochre-300: #e0c07a;
   --ochre-900: #33280f;
 
-  --font-serif-stack: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
-  --font-sans-stack: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-manrope: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono-stack: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   /* 4px spacing grid. */
@@ -67,13 +62,10 @@
   --size-12: 3rem;
   --size-16: 4rem;
 
-  /* ---- 2. Semantic tokens ----------------------------------------------- */
-
   /* Typography */
-  --font-reading: var(--font-sans-stack);
-  /* The wordmark's face only. */
-  --font-brand: 'Instrument Serif', Georgia, serif;
-  --font-ui: var(--font-sans-stack);
+  --font-reading: var(--font-manrope);
+  --font-brand: var(--font-manrope);
+  --font-ui: var(--font-manrope);
   --font-code: var(--font-mono-stack);
 
   --text-xs: 0.75rem;
@@ -82,9 +74,9 @@
   --text-lg: 1.0625rem;
   --text-xl: 1.375rem;
   --text-2xl: 2rem;
-  --text-3xl: 2.5rem;
+  --text-3xl: clamp(1.8rem, 4vw, 2.5rem);
 
-  --leading-tight: 1.25;
+  --leading-tight: 1.2;
   --leading-snug: 1.4;
   --leading-reading: 1.65;
 
@@ -109,6 +101,7 @@
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
+  --radius-xl: 22px;
   --radius-pill: 999px;
 
   --border-width: 1px;
@@ -124,20 +117,15 @@
   --icon-md: 1.25rem;
 
   /* Layout */
-  --layout-sidebar-width: 17rem;
-  --layout-sources-width: clamp(18rem, 32vw, 25rem);
-  --layout-reading-width: 46rem;
-  --layout-dialog-width: 24rem;
+  --layout-sidebar-width: 17.5rem;
+  --layout-reading-width: 47rem;
+  --layout-dialog-width: 25rem;
   --layout-gutter: var(--space-lg);
   --layout-measure: 34rem;
-  --layout-card-min: 16rem;
+  --layout-card-min: 14rem;
   --composer-max-height: 12rem;
-  --citation-size: 1.35em;
-  --citation-raise: 0.15em;
   --code-size: 0.875em;
   --opacity-disabled: 0.55;
-  /* Breakpoints (media queries cannot read custom properties, so styles.css repeats these):
-     sidebar drawer below 52rem; sources overlay and compact spacing below 40rem. */
 
   /* Motion */
   --duration-fast: 120ms;
@@ -156,9 +144,7 @@
   --layer-scrim: 20;
   --layer-toast: 50;
 
-  /* Colour roles: light-dark() picks a value by color-scheme, which follows the system unless
-     the reader chose a theme (data-theme on <html>). */
-  color-scheme: light dark;
+  /* Semantic colors synced with src/styles/index.css via light-dark() and explicit dark overrides. */
   --color-canvas: light-dark(var(--paper-100), var(--paper-950));
   --color-surface: light-dark(var(--paper-50), var(--paper-900));
   --color-surface-raised: light-dark(var(--paper-0), var(--paper-850));
@@ -169,7 +155,7 @@
 
   --color-text: light-dark(var(--paper-900), var(--paper-100));
   --color-text-muted: light-dark(var(--paper-600), var(--paper-400));
-  --color-text-subtle: var(--paper-500);
+  --color-text-subtle: light-dark(var(--paper-500), #8a8577);
   --color-text-on-accent: light-dark(var(--paper-0), var(--paper-950));
 
   --color-border: light-dark(var(--paper-200), var(--paper-800));
@@ -202,7 +188,8 @@
   color-scheme: light;
 }
 
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+:root.dark {
   color-scheme: dark;
 }
 

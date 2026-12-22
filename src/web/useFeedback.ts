@@ -2,62 +2,52 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { AnswerRatings, Feedback, FeedbackReason, Rating } from './contracts.ts'
 import { errorMessage } from './api.ts'
-import { type Conversation, type Message, citedSources } from './conversation.ts'
+import type { Conversation, Message } from './conversation.ts'
+import type { RatingClient } from './library.ts'
 
-/** Where ratings are saved, and loaded from when a chat opens. */
-export interface FeedbackClient {
-  rate(id: string, feedback: Feedback): Promise<void>
-  /** The ratings saved for a chat's answers, by message id. */
-  ratings(chatId: string): Promise<Record<number, AnswerRatings>>
-}
+export type FeedbackClient = RatingClient
 
-/** The answer itself, or one of its sources by number. */
-export type RateTarget = 'answer' | number
-
-export type RateHandler = (messageId: number, target: RateTarget, rating: Rating | null) => void
-
-/** Why an answer was rated as it was; omitted parts stay as they are. */
 export interface AnswerNote {
   reasons?: FeedbackReason[]
   comment?: string | null
 }
 
-/** Resolves with whether the note was saved. */
+export type RateHandler = (messageId: number, rating: Rating | null) => void
 export type NoteHandler = (messageId: number, note: AnswerNote) => Promise<boolean>
 
 const UNRATED: AnswerRatings = { answer: null, sources: {}, reasons: [], comment: null }
 
-/** The id every rating of an answer is saved under. */
-export function feedbackId(chatId: string, messageId: number): string {
+function feedbackId(chatId: string, messageId: number): string {
   return `${chatId}-${messageId}`
 }
 
-/** What the server keeps for an answer, or undefined while the answer cannot be rated. */
-export function feedbackFor(messages: readonly Message[], messageId: number, ratings: AnswerRatings): Feedback | undefined {
+function feedbackFor(messages: readonly Message[], messageId: number, ratings: AnswerRatings): Feedback | null {
   const index = messages.findIndex((message) => message.id === messageId)
   const answer = messages[index]
   const question = messages[index - 1]
-  if (answer?.role !== 'assistant' || answer.status || !answer.content || question?.role !== 'user') return undefined
-  const cited = citedSources(answer.content)
+  if (answer?.role !== 'assistant' || answer.status || !answer.content || question?.role !== 'user') return null
   return {
     question: question.content,
     answer: answer.content,
     rating: ratings.answer,
-    sources: (answer.sources ?? []).map((source, index) => ({
+    sources: (answer.sources ?? []).map((source, i) => ({
       id: source.id,
-      cited: cited.has(index + 1),
-      rating: ratings.sources[index + 1] ?? null,
+      cited: false,
+      rating: ratings.sources[i + 1] ?? null,
     })),
     reasons: ratings.reasons,
     comment: ratings.comment,
   }
 }
 
-function rated(ratings: AnswerRatings, target: RateTarget, rating: Rating | null): AnswerRatings {
-  // Reasons say what was wrong, so they go when the answer is no longer rated down.
-  if (target === 'answer') return { ...ratings, answer: rating, reasons: rating === 'down' ? ratings.reasons : [] }
-  const { [target]: _, ...sources } = ratings.sources
-  return { ...ratings, sources: rating ? { ...sources, [target]: rating } : sources }
+function rated(ratings: AnswerRatings, rating: Rating | null): AnswerRatings {
+  // Reasons explain a thumbs-down; comments explain the rating that was given. Match Android's Feedback.kt.
+  return {
+    ...ratings,
+    answer: rating,
+    reasons: rating === 'down' ? ratings.reasons : [],
+    comment: rating === ratings.answer ? ratings.comment : null,
+  }
 }
 
 function same(a: AnswerRatings, b: AnswerRatings): boolean {
@@ -83,7 +73,7 @@ export interface FeedbackControls {
  */
 export function useFeedback(
   conversation: Conversation,
-  /** Null where ratings cannot be saved, such as without a verified account. */
+  /** Null where ratings cannot be saved, such as without an account library. */
   client: FeedbackClient | null,
   onError: (message: string) => void,
 ): FeedbackControls {
@@ -120,7 +110,7 @@ export function useFeedback(
       // Try again the next time the chat opens.
       () => loaded.current.delete(chatId),
     )
-  }, [client, conversation.id])
+  }, [client, conversation.id, conversation.messages.length])
 
   const show = useCallback((id: string, ratings: AnswerRatings) => {
     const next = new Map(latest.current).set(id, ratings)
@@ -158,7 +148,7 @@ export function useFeedback(
   )
 
   const rate = useCallback<RateHandler>(
-    (messageId, target, rating) => void update(messageId, (ratings) => rated(ratings, target, rating)),
+    (messageId, rating) => void update(messageId, (ratings) => rated(ratings, rating)),
     [update],
   )
 

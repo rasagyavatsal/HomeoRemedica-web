@@ -9,6 +9,8 @@ export interface Account {
   name: string | null
   /** Chats sync only once the email address is verified; Google sign-ins always are. */
   verified: boolean
+  /** Whether this is a silent guest session backed by Firebase Anonymous Auth. */
+  anonymous: boolean
 }
 
 export interface AuthClient {
@@ -16,8 +18,14 @@ export interface AuthClient {
   subscribe(listener: (account: Account | null) => void): () => void
   /** A current ID token for the API. */
   token(): Promise<string>
+  /** Start a silent anonymous guest session when no user is signed in yet. */
+  signInAnonymously(): Promise<void>
+  /** The previous anonymous session's ID token waiting to be merged into the signed-in account, if any. */
+  pendingMergeToken(): string | null
+  /** Forget `token` once its anonymous session has been merged. */
+  clearPendingMergeToken(token: string): void
   signIn(email: string, password: string): Promise<void>
-  /** Create the account and send its email verification link. */
+  /** Create the account (linking any anonymous guest session) and send its email verification link. */
   signUp(email: string, password: string): Promise<void>
   signInWithGoogle(): Promise<void>
   /** Send the signed-in account another email verification link. */
@@ -28,33 +36,121 @@ export interface AuthClient {
   signOut(): Promise<void>
 }
 
+const connectedEmulators = new WeakSet<object>()
+
 export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<AuthClient> {
-  const [{ initializeApp }, firebase] = await Promise.all([import('firebase/app'), import('firebase/auth')])
-  const auth = firebase.getAuth(initializeApp(config))
-  if (emulator) firebase.connectAuthEmulator(auth, emulator, { disableWarnings: true })
+  const [{ getApps, initializeApp }, firebase] = await Promise.all([
+    import('firebase/app'),
+    import('firebase/auth'),
+  ])
+  const existing = getApps().find((app) => app.name === '[DEFAULT]')
+  const app = existing ?? initializeApp(config)
+  const auth = firebase.getAuth(app)
+  if (emulator && !connectedEmulators.has(auth)) {
+    try {
+      firebase.connectAuthEmulator(auth, emulator, { disableWarnings: true })
+    } catch {
+      // Emulator may already be attached on this instance.
+    }
+    connectedEmulators.add(auth)
+  }
   auth.useDeviceLanguage()
+
+  let pendingMerge: string | null = null
+  let anonInFlight: Promise<void> | null = null
+
+  const currentAnonymousToken = async (): Promise<string | null> => {
+    const user = auth.currentUser
+    if (!user?.isAnonymous) return null
+    try {
+      return await user.getIdToken(false)
+    } catch {
+      return null
+    }
+  }
 
   return {
     // ID token changes include sign-in, sign-out, and the refresh after an email is verified.
     subscribe: (listener) =>
       firebase.onIdTokenChanged(auth, (user) =>
-        listener(user && { uid: user.uid, email: user.email, name: user.displayName, verified: user.emailVerified }),
+        listener(
+          user && {
+            uid: user.uid,
+            email: user.email,
+            name: user.displayName,
+            verified: user.emailVerified,
+            anonymous: user.isAnonymous,
+          },
+        ),
       ),
     async token() {
       const user = auth.currentUser
       if (!user) throw new ShownError('Please sign in again.')
       return user.getIdToken()
     },
+    async signInAnonymously() {
+      if (auth.currentUser) return
+      if (!anonInFlight) {
+        anonInFlight = firebase
+          .signInAnonymously(auth)
+          .then(() => {})
+          .finally(() => {
+            anonInFlight = null
+          })
+      }
+      await anonInFlight
+    },
+    pendingMergeToken: () => pendingMerge,
+    clearPendingMergeToken(token) {
+      if (pendingMerge === token) pendingMerge = null
+    },
     async signIn(email, password) {
-      await firebase.signInWithEmailAndPassword(auth, email, password)
+      const anonToken = await currentAnonymousToken()
+      if (anonToken) pendingMerge = anonToken
+      try {
+        await firebase.signInWithEmailAndPassword(auth, email, password)
+      } catch (error) {
+        if (anonToken && pendingMerge === anonToken) pendingMerge = null
+        throw error
+      }
     },
     async signUp(email, password) {
-      const { user } = await firebase.createUserWithEmailAndPassword(auth, email, password)
+      const anonymous = auth.currentUser?.isAnonymous ? auth.currentUser : null
+      const user = anonymous
+        ? (await firebase.linkWithCredential(anonymous, firebase.EmailAuthProvider.credential(email, password))).user
+        : (await firebase.createUserWithEmailAndPassword(auth, email, password)).user
       // The account exists either way; a link that fails to send can be sent again from the menu.
       await firebase.sendEmailVerification(user).catch(() => {})
     },
     async signInWithGoogle() {
-      await firebase.signInWithPopup(auth, new firebase.GoogleAuthProvider())
+      const provider = new firebase.GoogleAuthProvider()
+      const anonymous = auth.currentUser?.isAnonymous ? auth.currentUser : null
+      if (!anonymous) {
+        await firebase.signInWithPopup(auth, provider)
+        return
+      }
+      try {
+        await firebase.linkWithPopup(anonymous, provider)
+      } catch (error) {
+        const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : ''
+        if (code !== 'auth/credential-already-in-use' && code !== 'auth/email-already-in-use') {
+          throw error
+        }
+        // This Google account already exists: sign into it and merge the anonymous guest session on the server.
+        const anonToken = await currentAnonymousToken()
+        if (anonToken) pendingMerge = anonToken
+        try {
+          const existingCredential = firebase.GoogleAuthProvider.credentialFromError(error as Parameters<typeof firebase.GoogleAuthProvider.credentialFromError>[0])
+          if (existingCredential) {
+            await firebase.signInWithCredential(auth, existingCredential)
+          } else {
+            await firebase.signInWithPopup(auth, provider)
+          }
+        } catch (signInError) {
+          if (anonToken && pendingMerge === anonToken) pendingMerge = null
+          throw signInError
+        }
+      }
     },
     async sendVerification() {
       const user = auth.currentUser
@@ -64,13 +160,15 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
     async refresh() {
       const user = auth.currentUser
       if (!user || user.emailVerified) return
-      // Fetch a new ID token first: reload() tells subscribers the email is verified, and the
-      // API calls they start must already carry the verified claim.
-      await user.getIdToken(true)
       await user.reload()
+      // Fetch a fresh ID token with the verified claim before callers hit the API.
+      if (user.emailVerified) await user.getIdToken(true)
     },
     resetPassword: (email) => firebase.sendPasswordResetEmail(auth, email),
-    signOut: () => firebase.signOut(auth),
+    async signOut() {
+      pendingMerge = null
+      await firebase.signOut(auth)
+    },
   }
 }
 
@@ -81,6 +179,7 @@ const AUTH_MESSAGES: Record<string, string> = {
   'auth/invalid-email': 'Enter a valid email address.',
   'auth/missing-password': 'Enter your password.',
   'auth/email-already-in-use': 'An account with this email already exists. Sign in instead.',
+  'auth/credential-already-in-use': 'An account with this email already exists. Sign in instead.',
   'auth/weak-password': 'Choose a password of at least 6 characters.',
   'auth/too-many-requests': 'Too many attempts. Wait a moment and try again.',
   'auth/network-request-failed': 'The sign-in service could not be reached. Check your connection.',

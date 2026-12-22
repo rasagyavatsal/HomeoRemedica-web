@@ -22,10 +22,17 @@
       try {
         const stored = localStorage.getItem('homeoremedica.theme')
         const dark = stored === 'dark' || (stored !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        if (stored === 'dark' || stored === 'light') document.documentElement.dataset.theme = stored
         document.documentElement.classList.toggle('dark', dark)
         for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
-          meta.content = dark ? '#141412' : '#f7f5f0'
+          meta.content =
+            stored === 'dark' || stored === 'light'
+              ? dark
+                ? '#141412'
+                : '#f7f5f0'
+              : meta.media.includes('dark')
+                ? '#141412'
+                : '#f7f5f0'
         }
       } catch {}
     </script>
@@ -40,7 +47,7 @@
           <a href="https://play.google.com/store/apps/details?id=com.rasagyavatsal.homeoremedica">Download on Google Play</a>
           · <a href="mailto:rasagyavatsal16@gmail.com">Contact</a>
         </p>
-        <p>Enable JavaScript to view the interactive site, Privacy Policy, and Terms of Use.</p>
+        <p>Enable JavaScript to use the HomeoRemedica web app, Billing, Privacy Policy, and Terms of Use.</p>
       </main>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>

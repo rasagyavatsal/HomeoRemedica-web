@@ -1,38 +1,112 @@
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import type { ChatSummary, ClientConfig } from './contracts.ts'
+import type { RoutePath } from '@/lib/router'
+import type { BillingStatus, ChatSummary, ClientConfig } from './contracts.ts'
 import { AccountControls } from './AccountControls.tsx'
-import { errorMessage, getJson } from './api.ts'
+import { errorMessage, getJson, warmup } from './api.ts'
 import { type Account, type AuthClient, authErrorMessage, connectAuth } from './auth.ts'
 import { AuthDialog } from './AuthDialog.tsx'
 import { Composer, type ComposerHandle } from './Composer.tsx'
-import { type Conversation, listedSources, newConversation } from './conversation.ts'
-import { CloseIcon, MenuIcon } from './icons.tsx'
-import { AccountLibrary, type ChatLibrary, LocalLibrary, moveIntoAccount, openChat, summarize } from './library.ts'
+import { type Conversation, type Message, newConversation } from './conversation.ts'
+import { CloseIcon, MenuIcon, NewChatIcon } from './icons.tsx'
+import {
+  AccountLibrary,
+  type ChatLibrary,
+  LocalLibrary,
+  UnverifiedLibrary,
+  isRatingClient,
+  moveIntoAccount,
+  openChat,
+  pendingAnswer,
+} from './library.ts'
 import { PractitionerNotice } from './PractitionerNotice.tsx'
 import { Sidebar } from './Sidebar.tsx'
-import { ReferencesPanel, SourcesPanel } from './SourcesPanel.tsx'
 import { Thread } from './Thread.tsx'
 import { useChat } from './useChat.ts'
 import { useFeedback } from './useFeedback.ts'
 import { Welcome } from './Welcome.tsx'
+import './tokens.css'
+import './styles.css'
 
-export default function App() {
+const VERIFY_NOTICE = 'Verify your email address to sync your chats. The link is in your inbox.'
+const MODEL_NAME = 'HomeoLM-1'
+
+type SessionKind = 'guest' | 'anonymous' | 'unverified' | 'verified'
+
+function sessionOf(account: Account | null): { kind: SessionKind; key: string; uid?: string } {
+  if (!account) return { kind: 'guest', key: 'guest' }
+  if (account.anonymous) return { kind: 'anonymous', key: `anon:${account.uid}`, uid: account.uid }
+  if (account.verified) return { kind: 'verified', key: `verified:${account.uid}`, uid: account.uid }
+  return { kind: 'unverified', key: `unverified:${account.uid}`, uid: account.uid }
+}
+
+interface NoticeState {
+  text: string
+  restorable?: boolean
+  count: number
+}
+
+interface DeletedChat {
+  chat: Conversation
+  library: ChatLibrary
+  open: boolean
+}
+
+interface ChatAppProps {
+  onNavigate?: (to: RoutePath) => void
+}
+
+export default function App({ onNavigate }: ChatAppProps = {}) {
   const local = useMemo(() => new LocalLibrary(), [])
   const [auth, setAuth] = useState<AuthClient | null>(null)
   /** Undefined until it is known whether someone is signed in. */
   const [account, setAccount] = useState<Account | null | undefined>(undefined)
-  const [accountLibrary, setAccountLibrary] = useState<AccountLibrary | null>(null)
+  const [library, setLibrary] = useState<ChatLibrary | null>(null)
+  const [billingEnabled, setBillingEnabled] = useState(false)
+  const [billing, setBilling] = useState<BillingStatus | null>(null)
   const [signingIn, setSigningIn] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<NoticeState | null>(null)
+  const [workspaceKey, setWorkspaceKey] = useState(0)
+  const deletedRef = useRef<DeletedChat | null>(null)
+  const previousSession = useRef<{ kind: SessionKind; key: string; uid?: string } | null>(null)
+  const accountRef = useRef<Account | null | undefined>(account)
+  accountRef.current = account
+  const authRef = useRef<AuthClient | null>(auth)
+  authRef.current = auth
+
+  const notify = useCallback((text: string, restorable = false) => {
+    setNotice((prev) => ({ text, restorable, count: (prev?.count ?? 0) + 1 }))
+  }, [])
+
+  const dismissNotice = useCallback(() => {
+    setNotice((prev) => {
+      if (prev?.restorable) deletedRef.current = null
+      return null
+    })
+  }, [])
+
+  // Warm the Memory Model on mount and when returning to this tab.
+  useEffect(() => {
+    void warmup()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void warmup()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [])
 
   // Accounts are optional: without them, or if they fail to load, chats stay in this browser.
   useEffect(() => {
     let active = true
     let unsubscribe = () => {}
     getJson<ClientConfig>('/api/config')
-      .then(async ({ auth: config }) => {
-        if (!config) return setAccount(null)
+      .then(async ({ auth: config, billingEnabled: billed }) => {
+        if (!active) return
+        setBillingEnabled(Boolean(billed))
+        if (!config) {
+          setAccount(null)
+          return
+        }
         const client = await connectAuth(config)
         if (!active) return
         setAuth(client)
@@ -45,29 +119,129 @@ export default function App() {
     }
   }, [])
 
-  // Signed in with a verified email: move this browser's chats into the account before showing
-  // the account's. Until the email is verified, chats stay in this browser.
-  const uid = account?.verified ? account.uid : undefined
+  const createRemote = useCallback(
+    (client: AuthClient) =>
+      new AccountLibrary(() => client.token(), {
+        hasSession: () => accountRef.current != null,
+        ensureSession: () => client.signInAnonymously(),
+      }),
+    [],
+  )
+
+  const refreshBilling = useCallback(async () => {
+    const client = authRef.current
+    const current = accountRef.current
+    if (!client || !current || current.anonymous || !current.verified) {
+      setBilling(null)
+      return
+    }
+    try {
+      const token = await client.token()
+      const status = await getJson<BillingStatus>('/api/billing/status', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (accountRef.current?.uid === current.uid) {
+        setBilling(status)
+        if (status.enabled) setBillingEnabled(true)
+      }
+    } catch {
+      // Billing status is best-effort inside the chat menu.
+    }
+  }, [])
+
+  // Keep session libraries synchronized with Android's AccountViewModel state machine.
   useEffect(() => {
-    setAccountLibrary(null)
-    if (!uid || !auth) return
+    if (account === undefined) return
+    if (!auth) {
+      setLibrary(local)
+      return
+    }
+    const session = sessionOf(account)
+    const from = previousSession.current
+    if (from?.key === session.key) return
+    previousSession.current = session
+
     let active = true
-    const remote = new AccountLibrary(() => auth.token())
-    moveIntoAccount(local, remote).then((failed) => {
+
+    const apply = async () => {
+      if (session.kind === 'guest') {
+        const fresh = from?.kind === 'verified' || from?.kind === 'unverified'
+        if (fresh) setWorkspaceKey((key) => key + 1)
+        if (local.all().length > 0) {
+          setLibrary(null)
+          try {
+            await auth.signInAnonymously()
+            // Starting an anonymous session emits session.kind === 'anonymous', which moves local chats.
+            return
+          } catch {
+            if (active) setLibrary(local)
+            return
+          }
+        }
+        if (active) setLibrary(createRemote(auth))
+        return
+      }
+
+      if (session.kind === 'anonymous') {
+        const hasLocal = local.all().length > 0
+        if (from?.kind === 'guest' && !hasLocal) return
+        const remote = createRemote(auth)
+        if (hasLocal) {
+          setLibrary(null)
+          const failed = await moveIntoAccount(local, remote)
+          if (!active) return
+          if (failed) {
+            notify(`${failed === 1 ? 'One chat' : `${failed} chats`} on this device could not be moved into your account.`)
+          }
+        }
+        if (active) setLibrary(remote)
+        return
+      }
+
+      if (session.kind === 'unverified') {
+        const fresh = from !== null && from.kind !== 'anonymous' && from.kind !== 'guest'
+        if (fresh) setWorkspaceKey((key) => key + 1)
+        if (active) setLibrary(new UnverifiedLibrary(local, createRemote(auth)))
+        return
+      }
+
+      // session.kind === 'verified'
+      const pendingMerge = auth.pendingMergeToken()
+      const hasLocal = local.all().length > 0
+      if (from?.kind === 'anonymous' && from.uid === session.uid && !pendingMerge && !hasLocal) {
+        return
+      }
+      const fresh = from !== null && from.kind !== 'anonymous'
+      if (fresh) setWorkspaceKey((key) => key + 1)
+      setLibrary(null)
+      const remote = createRemote(auth)
+      if (pendingMerge) {
+        try {
+          await remote.merge(pendingMerge)
+          auth.clearPendingMergeToken(pendingMerge)
+        } catch {
+          if (active) notify('Your guest chats could not be moved into your account.')
+        }
+      }
+      const failed = await moveIntoAccount(local, remote)
       if (!active) return
-      setAccountLibrary(remote)
-      if (failed) setNotice(`${failed === 1 ? 'One chat' : `${failed} chats`} on this device could not be moved into your account.`)
-    })
+      setLibrary(remote)
+      if (failed) {
+        notify(`${failed === 1 ? 'One chat' : `${failed} chats`} on this device could not be moved into your account.`)
+      }
+    }
+
+    void apply()
     return () => {
       active = false
     }
-  }, [uid, auth, local])
+  }, [account, auth, createRemote, local, notify])
 
-  // The verification link may be followed in another tab or on another device.
-  const unverified = account && !account.verified ? account.uid : undefined
+  // Notify when an email/password account is still unverified, and refresh when returning to this tab.
+  const unverifiedUid = account && !account.anonymous && !account.verified ? account.uid : undefined
   useEffect(() => {
-    if (!unverified || !auth) return
-    setNotice('Verify your email address to sync your chats. The link is in your inbox.')
+    if (!unverifiedUid || !auth) return
+    notify(VERIFY_NOTICE)
     const check = () => {
       if (document.visibilityState === 'visible') auth.refresh().catch(() => {})
     }
@@ -77,51 +251,97 @@ export default function App() {
       document.removeEventListener('visibilitychange', check)
       window.removeEventListener('focus', check)
     }
-  }, [unverified, auth])
+  }, [unverifiedUid, auth, notify])
+
+  // Refresh billing status whenever a verified user signs in or returns to this tab.
+  const verifiedUid = account && !account.anonymous && account.verified ? account.uid : undefined
+  useEffect(() => {
+    if (!verifiedUid || !auth) {
+      setBilling(null)
+      return
+    }
+    void refreshBilling()
+    const check = () => {
+      if (document.visibilityState === 'visible') void refreshBilling()
+    }
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('focus', check)
+    return () => {
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('focus', check)
+    }
+  }, [verifiedUid, auth, refreshBilling])
 
   useEffect(() => {
     if (!notice) return
-    const timer = setTimeout(() => setNotice(null), 8000)
+    const timer = setTimeout(dismissNotice, 8000)
     return () => clearTimeout(timer)
-  }, [notice])
+  }, [notice, dismissNotice])
 
-  // A change of account shows a fresh workspace, so one person's chat never stays open for the next.
-  // Learning who is signed in as the app opens is no change, so a chat asked meanwhile stays.
-  const [workspace, setWorkspace] = useState<{ known: boolean; uid?: string; key: number }>({ known: false, key: 0 })
-  if (account !== undefined && (!workspace.known || workspace.uid !== uid)) {
-    setWorkspace({ known: true, uid, key: workspace.known ? workspace.key + 1 : workspace.key })
-  }
-
-  const library = account === undefined ? null : uid ? accountLibrary : local
   const signOut = () => {
-    auth?.signOut().catch((error: unknown) => setNotice(`Signing out failed. ${errorMessage(error)}`))
+    deletedRef.current = null
+    openChat.set(null)
+    pendingAnswer.clear()
+    auth?.signOut().catch((error: unknown) => notify(`Signing out failed. ${errorMessage(error)}`))
   }
 
   const resendVerification = () => {
     auth
       ?.sendVerification()
-      .then(() => setNotice(`A new verification link was sent to ${account?.email ?? 'your email address'}.`))
-      .catch((error: unknown) => setNotice(authErrorMessage(error) ?? 'The link could not be sent. Please try again.'))
+      .then(() => notify(`A new verification link was sent to ${account?.email ?? 'your email address'}.`))
+      .catch((error: unknown) => notify(authErrorMessage(error) ?? 'The link could not be sent. Please try again.'))
   }
 
-  // An unverified account has no account library yet, but can still be deleted.
+  // An unverified account has no remote-only library yet, but can still be deleted.
   const deleteAccount = async () => {
     if (!auth) return
-    await (accountLibrary ?? new AccountLibrary(() => auth.token())).deleteAccount()
+    await new AccountLibrary(() => auth.token()).deleteAccount()
+    deletedRef.current = null
     openChat.set(null)
+    pendingAnswer.clear()
     await auth.signOut().catch(() => {})
-    setNotice('Your account and its chats were deleted.')
+    notify('Your account and its chats were deleted.')
   }
 
+  const getToken = useCallback(async (): Promise<string | null> => {
+    const client = authRef.current
+    if (!client || !accountRef.current) return null
+    try {
+      return await client.token()
+    } catch {
+      return null
+    }
+  }, [])
+
+  const drawer = useMediaQuery('(max-width: 52rem)')
+  const [restoreSignal, setRestoreSignal] = useState(0)
+
+  const handleUndoDelete = useCallback(() => {
+    // Clear the toast without clearing deletedRef — Workspace consumes it on restoreSignal.
+    setNotice(null)
+    setRestoreSignal((count) => count + 1)
+  }, [])
+
   return (
-    <>
+    <div className="hr-chat">
       <Workspace
-        key={workspace.key}
+        key={workspaceKey}
         library={library}
-        notify={setNotice}
+        drawer={drawer}
+        notify={notify}
+        deletedRef={deletedRef}
+        restoreSignal={restoreSignal}
+        getToken={getToken}
+        onAnswerSettled={refreshBilling}
+        onSignIn={auth ? () => setSigningIn(true) : undefined}
+        onOpenBilling={onNavigate ? () => onNavigate('/billing') : undefined}
         account={
           <AccountControls
             account={account}
+            billing={billing}
+            billingEnabled={billingEnabled}
+            compact={drawer}
+            onNavigate={onNavigate}
             onSignIn={auth ? () => setSigningIn(true) : undefined}
             onSignOut={signOut}
             onResendVerification={resendVerification}
@@ -133,40 +353,54 @@ export default function App() {
       <PractitionerNotice />
       {notice && (
         <div className="toast" role="alert">
-          <p>{notice}</p>
-          <button type="button" className="icon-button" onClick={() => setNotice(null)} aria-label="Dismiss">
+          <p>{notice.text}</p>
+          {notice.restorable && (
+            <button type="button" className="text-button toast-action" onClick={handleUndoDelete}>
+              Undo
+            </button>
+          )}
+          <button type="button" className="icon-button" onClick={dismissNotice} aria-label="Dismiss">
             <CloseIcon />
           </button>
         </div>
       )}
-    </>
+    </div>
   )
-}
-
-/** What the sources panel shows: an answer and one of its sources, or the list of its references as source 0. */
-interface OpenSources {
-  messageId: number
-  source: number
-  /** The source shown before, when the panel switched between the list and a passage, to keep focus in step. */
-  from?: number
 }
 
 interface WorkspaceProps {
   /** Where chats are saved; null while that is being worked out. */
   library: ChatLibrary | null
-  notify: (message: string) => void
+  drawer: boolean
+  notify: (message: string, restorable?: boolean) => void
+  deletedRef: { current: DeletedChat | null }
+  restoreSignal: number
+  getToken: () => Promise<string | null>
+  onAnswerSettled: () => void
+  onSignIn?: (() => void) | undefined
+  onOpenBilling?: (() => void) | undefined
   /** The guest or account profile for the sidebar. */
   account?: ReactNode
 }
 
 /** The chats in one library and the open conversation. */
-function Workspace({ library, notify: setNotice, account }: WorkspaceProps) {
+function Workspace({
+  library,
+  drawer,
+  notify: setNotice,
+  deletedRef,
+  restoreSignal,
+  getToken,
+  onAnswerSettled,
+  onSignIn,
+  onOpenBilling,
+  account,
+}: WorkspaceProps) {
   const [chats, setChats] = useState<ChatSummary[] | null>(null)
   const [reopen] = useState(() => openChat.get())
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [openSources, setOpenSources] = useState<OpenSources | null>(null)
+  const [draft, setDraft] = useState('')
   const composer = useRef<ComposerHandle>(null)
-  const drawer = useMediaQuery('(max-width: 52rem)')
 
   // Chats answered before there is a library to save to, saved once there is one.
   const unsaved = useRef(new Map<string, Conversation>())
@@ -177,31 +411,44 @@ function Workspace({ library, notify: setNotice, account }: WorkspaceProps) {
         unsaved.current.set(conversation.id, conversation)
         return
       }
-      setChats((list) => [summarize(conversation), ...(list ?? []).filter((chat) => chat.id !== conversation.id)])
-      library.save(conversation).catch((error: unknown) => setNotice(`This chat could not be saved. ${errorMessage(error)}`))
+      setChats((list) => [
+        { id: conversation.id, title: conversation.title, updatedAt: conversation.updatedAt },
+        ...(list ?? []).filter((chat) => chat.id !== conversation.id),
+      ])
+      library
+        .save(conversation)
+        .catch((error: unknown) => setNotice(`This chat could not be saved. ${errorMessage(error)}`))
     },
     [library, setNotice],
   )
-  const chat = useChat(save)
+  const chat = useChat({
+    onSettled: save,
+    getToken,
+    onAnswerSettled,
+  })
   const { conversation } = chat
-  // Ratings are kept with the account, so only a verified account can give them.
-  const ratingClient = library instanceof AccountLibrary ? library : null
+  // Ratings are saved through the API for anonymous and verified accounts alike, matching Android.
+  const ratingClient = isRatingClient(library) ? library : null
   const feedback = useFeedback(conversation, ratingClient, setNotice)
   const scroller = useFollow(conversation.messages)
   const composerArea = useComposerHeight()
   // The open chat, for callbacks that finish after it may have changed.
   const current = useRef(conversation)
+  const chatsRef = useRef(chats)
   useEffect(() => {
     current.current = conversation
+    chatsRef.current = chats
   })
 
-  // Load the chat list, and reopen the chat this tab had open before a reload.
+  // Load the chat list, reopen the chat last open, and recover any interrupted question.
   useEffect(() => {
     setChats(null)
     if (!library) return
     let active = true
     const saving = [...unsaved.current.values()].map((conversation) =>
-      library.save(conversation).catch((error: unknown) => setNotice(`This chat could not be saved. ${errorMessage(error)}`)),
+      library
+        .save(conversation)
+        .catch((error: unknown) => setNotice(`This chat could not be saved. ${errorMessage(error)}`)),
     )
     unsaved.current.clear()
     // Listed once those are saved, so the list includes them.
@@ -216,15 +463,54 @@ function Workspace({ library, notify: setNotice, account }: WorkspaceProps) {
         },
       )
     if (reopen) {
-      library.open(reopen).then(
-        (saved) => active && saved && !current.current.messages.length && chat.open(saved),
-        () => {},
-      )
+      const pending = pendingAnswer.get()
+      library
+        .open(reopen)
+        .then(
+          (saved) => {
+            if (!active || current.current.messages.length) return
+            const interrupted =
+              pending && pending.id === reopen && (!saved || pending.messages.length > saved.messages.length)
+                ? pending
+                : null
+            if (pending && saved && !interrupted && pending.id === saved.id) pendingAnswer.clear(saved.id)
+            const toShow = interrupted ?? saved
+            if (toShow) chat.open(toShow)
+          },
+          () => {
+            if (!active || current.current.messages.length) return
+            if (pending && pending.id === reopen) chat.open(pending)
+          },
+        )
     }
     return () => {
       active = false
     }
   }, [library, reopen, chat.open, setNotice])
+
+  // Restore a recently deleted chat when the toast's Undo button is clicked.
+  const lastRestore = useRef(restoreSignal)
+  useEffect(() => {
+    if (restoreSignal === lastRestore.current) return
+    lastRestore.current = restoreSignal
+    const deleted = deletedRef.current
+    deletedRef.current = null
+    if (!deleted || deleted.library !== library) return
+    void deleted.library.save(deleted.chat).then(
+      () => {
+        const summary: ChatSummary = {
+          id: deleted.chat.id,
+          title: deleted.chat.title,
+          updatedAt: deleted.chat.updatedAt,
+        }
+        setChats((list) =>
+          list ? [...list.filter((item) => item.id !== summary.id), summary].sort((a, b) => b.updatedAt - a.updatedAt) : list,
+        )
+        if (deleted.open && !current.current.messages.length) chat.open(deleted.chat)
+      },
+      (error: unknown) => setNotice(`That chat could not be restored. ${errorMessage(error)}`),
+    )
+  }, [restoreSignal, library, deletedRef, chat.open, setNotice])
 
   // An empty chat leaves the remembered one alone: it may be a workspace that has not loaded yet.
   useEffect(() => {
@@ -235,8 +521,8 @@ function Workspace({ library, notify: setNotice, account }: WorkspaceProps) {
 
   const startNew = () => {
     openChat.set(null)
+    pendingAnswer.clear(current.current.id)
     chat.open(newConversation())
-    setOpenSources(null)
     setSidebarOpen(false)
     focusComposer()
   }
@@ -252,7 +538,6 @@ function Workspace({ library, notify: setNotice, account }: WorkspaceProps) {
         return
       }
       chat.open(saved)
-      setOpenSources(null)
     } catch (error) {
       setNotice(`That chat could not be opened. ${errorMessage(error)}`)
     }
@@ -260,42 +545,43 @@ function Workspace({ library, notify: setNotice, account }: WorkspaceProps) {
 
   const remove = async (id: string) => {
     if (!library) return
+    const previousUpdatedAt = chatsRef.current?.find((item) => item.id === id)?.updatedAt ?? 0
     try {
+      const opened = await library.open(id)
+      const snapshot =
+        opened && opened.updatedAt === 0 && previousUpdatedAt > 0
+          ? { ...opened, updatedAt: previousUpdatedAt }
+          : opened
       await library.remove(id)
+      const wasOpen = id === current.current.id
+      deletedRef.current = snapshot ? { chat: snapshot, library, open: wasOpen } : null
       setChats((list) => list?.filter((item) => item.id !== id) ?? null)
-      if (id === current.current.id) startNew()
+      if (snapshot) setNotice('Chat deleted', true)
+      if (wasOpen) startNew()
+      else pendingAnswer.clear(id)
     } catch (error) {
       setNotice(`That chat could not be deleted. ${errorMessage(error)}`)
     }
   }
 
-  // Clicking the open reference again closes the panel.
-  const showSources = useCallback((messageId: number, source: number) => {
-    setOpenSources((open) => (open?.messageId === messageId && open.source === source ? null : { messageId, source }))
-  }, [])
-  const closeSources = useCallback(() => setOpenSources(null), [])
-
-  const openMessage = openSources && conversation.messages.find((message) => message.id === openSources.messageId)
-  const openSource = openSources && openMessage?.sources?.[openSources.source - 1]
   const sidebarShown = sidebarOpen && drawer
 
   useEffect(() => {
-    if (!openSources && !sidebarShown) return
+    if (!sidebarShown) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      setOpenSources(null)
-      setSidebarOpen(false)
+      if (event.key === 'Escape') setSidebarOpen(false)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [openSources, sidebarShown])
+  }, [sidebarShown])
 
   return (
-    <div className="app" data-sources={openSources && openMessage?.sources ? 'open' : undefined} data-sidebar={sidebarShown ? 'open' : undefined}>
+    <div className="app" data-sidebar={sidebarShown ? 'open' : undefined}>
       <div className="sidebar-slot" inert={drawer && !sidebarOpen}>
         <Sidebar
           chats={chats}
           activeId={conversation.id}
+          drawer={drawer}
           onNew={startNew}
           onOpen={openSaved}
           onDelete={remove}
@@ -307,10 +593,31 @@ function Workspace({ library, notify: setNotice, account }: WorkspaceProps) {
 
       <main className="main" inert={sidebarShown}>
         <header className="topbar">
-          <button type="button" className="icon-button topbar-menu" onClick={() => setSidebarOpen(true)} aria-label="Open chats">
+          <button
+            type="button"
+            className="icon-button topbar-menu"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open chats"
+          >
             <MenuIcon />
           </button>
-          <p className="topbar-title">{conversation.title || 'New chat'}</p>
+          <div className="topbar-heading">
+            <p className="topbar-title">{conversation.title || 'New chat'}</p>
+            <span className="topbar-model" aria-label={`Model: ${MODEL_NAME}`}>
+              {MODEL_NAME}
+            </span>
+          </div>
+          {drawer && conversation.messages.length > 0 && (
+            <button
+              type="button"
+              className="icon-button topbar-new"
+              onClick={startNew}
+              aria-label="New chat"
+              title="New chat"
+            >
+              <NewChatIcon />
+            </button>
+          )}
         </header>
 
         <div className="scroller" ref={scroller}>
@@ -319,12 +626,12 @@ function Workspace({ library, notify: setNotice, account }: WorkspaceProps) {
               <Thread
                 key={conversation.id}
                 messages={conversation.messages}
-                openSources={openSources ?? undefined}
-                onSources={showSources}
                 onRetry={chat.retry}
                 ratings={feedback.ratings}
                 onRate={ratingClient ? feedback.rate : undefined}
                 onNote={ratingClient ? feedback.note : undefined}
+                onSignIn={onSignIn}
+                onOpenBilling={onOpenBilling}
               />
             ) : (
               <Welcome key={conversation.id} />
@@ -336,6 +643,11 @@ function Workspace({ library, notify: setNotice, account }: WorkspaceProps) {
           <div className="reading">
             <Composer
               ref={composer}
+              draft={draft}
+              onDraftChange={setDraft}
+              mode={chat.mode}
+              onModeChange={chat.setMode}
+              compact={drawer}
               busy={chat.busy}
               onAsk={chat.ask}
               onStop={chat.stop}
@@ -343,36 +655,6 @@ function Workspace({ library, notify: setNotice, account }: WorkspaceProps) {
           </div>
         </footer>
       </main>
-
-      {openSources && openMessage?.sources && (openSource || openSources.source === 0) && (
-        <>
-          <div className="scrim scrim-sources" onClick={closeSources} aria-hidden="true" />
-          {openSource ? (
-            <SourcesPanel
-              key={openSource.id}
-              source={openSource}
-              number={openSources.source}
-              onClose={closeSources}
-              onBack={() => setOpenSources({ messageId: openSources.messageId, source: 0, from: openSources.source })}
-              focusBack={openSources.from === 0}
-              rating={feedback.ratings.get(openSources.messageId)?.sources[openSources.source] ?? null}
-              onRate={
-                ratingClient && !openMessage.status
-                  ? (rating) => feedback.rate(openSources.messageId, openSources.source, rating)
-                  : undefined
-              }
-            />
-          ) : (
-            <ReferencesPanel
-              sources={openMessage.sources}
-              numbers={listedSources(openMessage.content, openMessage.sources.length)}
-              onOpen={(number) => setOpenSources({ messageId: openSources.messageId, source: number, from: 0 })}
-              focused={openSources.from}
-              onClose={closeSources}
-            />
-          )}
-        </>
-      )}
     </div>
   )
 }
@@ -394,49 +676,45 @@ function useMediaQuery(query: string): boolean {
  * Keep a scroll container at its end as messages stream in, unless the reader has scrolled up.
  * A new question, or another chat, always scrolls to the end.
  */
-function useFollow(messages: readonly unknown[]) {
-  const element = useRef<HTMLDivElement>(null)
-  const atEnd = useRef(true)
-  const count = useRef(messages.length)
+function useFollow(messages: readonly Message[]) {
+  const ref = useRef<HTMLDivElement>(null)
+  const pinned = useRef(true)
+  const last = messages.at(-1)
+  const questions = messages.filter((message) => message.role === 'user').length
 
   useEffect(() => {
-    const node = element.current
-    if (!node) return
+    const element = ref.current
+    if (!element) return
     const onScroll = () => {
-      atEnd.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80
+      pinned.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80
     }
-    node.addEventListener('scroll', onScroll, { passive: true })
-    return () => node.removeEventListener('scroll', onScroll)
+    element.addEventListener('scroll', onScroll, { passive: true })
+    return () => element.removeEventListener('scroll', onScroll)
   }, [])
 
   useLayoutEffect(() => {
-    const node = element.current
-    const changed = messages.length !== count.current
-    count.current = messages.length
-    if (node && (atEnd.current || changed)) node.scrollTop = node.scrollHeight
-  }, [messages])
+    pinned.current = true
+  }, [questions])
 
-  return element
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (element && pinned.current) element.scrollTop = element.scrollHeight
+  }, [messages.length, last?.content, last?.status, last?.progress])
+
+  return ref
 }
 
-/**
- * Publish the composer area's height as `--composer-height`, so the toast can sit above the composer
- * rather than over the question box and its send button.
- */
+/** Keep `--composer-height` in step with the composer, so toasts sit just above it. */
 function useComposerHeight() {
-  const element = useRef<HTMLElement>(null)
-
+  const ref = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
-    const node = element.current
-    if (!node) return
-    const root = document.documentElement.style
-    const observer = new ResizeObserver(() => root.setProperty('--composer-height', `${node.offsetHeight}px`))
-    observer.observe(node)
-    return () => {
-      observer.disconnect()
-      root.removeProperty('--composer-height')
-    }
+    const element = ref.current
+    if (!element) return
+    const update = () => document.documentElement.style.setProperty('--composer-height', `${element.offsetHeight}px`)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    return () => observer.disconnect()
   }, [])
-
-  return element
+  return ref
 }

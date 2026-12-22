@@ -1,72 +1,73 @@
-import { memo, useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useId, useLayoutEffect, useRef, useState } from 'react'
 
-import { Answer } from './Answer.tsx'
-import type { AnswerRatings } from './contracts.ts'
-import { type Message, listedSources } from './conversation.ts'
-import { AlertIcon, ChevronDownIcon, ChevronRightIcon, RetryIcon } from './icons.tsx'
+import { Answer, AnswerActions } from './Answer.tsx'
 import { AnswerFeedback } from './AnswerFeedback.tsx'
+import type { AnswerRatings, Rating } from './contracts.ts'
+import type { Message } from './conversation.ts'
+import { AlertIcon, ChevronDownIcon, RetryIcon } from './icons.tsx'
 import type { NoteHandler, RateHandler } from './useFeedback.ts'
-
-/** What the sources panel shows: one of an answer's references, or the list of them as source 0. */
-interface OpenReference {
-  messageId: number
-  source: number
-}
 
 interface ThreadProps {
   messages: readonly Message[]
-  /** The reference open in the sources panel, if any. */
-  openSources: OpenReference | undefined
-  onSources: (messageId: number, source: number) => void
   onRetry: () => void
   /** Ratings by message id. */
   ratings?: ReadonlyMap<number, AnswerRatings>
-  /** Rates an answer or one of its sources; answers cannot be rated without it. */
+  /** Rates an answer; answers cannot be rated without it. */
   onRate?: RateHandler | undefined
   onNote?: NoteHandler | undefined
+  /** Opens the sign-in dialog when a 401/403 error occurs. */
+  onSignIn?: (() => void) | undefined
+  /** Navigates to `/billing` when a quota limit (402) error occurs. */
+  onOpenBilling?: (() => void) | undefined
 }
 
-export function Thread({ messages, openSources, onSources, onRetry, ratings, onRate, onNote }: ThreadProps) {
+export function Thread({ messages, onRetry, ratings, onRate, onNote, onSignIn, onOpenBilling }: ThreadProps) {
   return (
     <ol className="thread" aria-label="Conversation">
-      {messages.map((message, index) =>
-        message.role === 'user' ? (
-          <li key={message.id} className="question">
-            <Question content={message.content} />
-          </li>
-        ) : (
+      {messages.map((message, index) => {
+        if (message.role === 'user') {
+          return (
+            <li key={message.id} className="question">
+              <Question content={message.content} />
+            </li>
+          )
+        }
+        const previous = messages[index - 1]
+        const question = previous?.role === 'user' ? previous.content : ''
+        return (
           <li key={message.id} className="reply">
             <Reply
+              question={question}
               message={message}
-              activeSource={openSources?.messageId === message.id ? openSources.source : undefined}
-              onSources={onSources}
-              onRetry={index === messages.length - 1 ? onRetry : undefined}
+              onRetry={index === messages.length - 1 && message.retryable !== false ? onRetry : undefined}
               ratings={ratings?.get(message.id)}
               onRate={onRate}
               onNote={onNote}
+              onSignIn={onSignIn}
+              onOpenBilling={onOpenBilling}
             />
           </li>
-        ),
-      )}
+        )
+      })}
     </ol>
   )
 }
 
 /** A question; one too long for the fold opens and closes on a click. */
 function Question({ content }: { content: string }) {
-  const text = useRef<HTMLHeadingElement>(null)
   const [long, setLong] = useState(false)
   const [open, setOpen] = useState(false)
+  const text = useRef<HTMLHeadingElement>(null)
   const id = useId()
 
-  // Measured while folded: the question is long when the fold hides some of it.
+  // Measure once the question has width, and again if it changes. Only the folded height can tell.
   useLayoutEffect(() => {
-    const node = text.current
-    if (!node || open) return
-    const measure = () => setLong(node.scrollHeight > node.clientHeight + 1)
+    const element = text.current
+    if (!element || open) return
+    const measure = () => setLong(element.scrollHeight > element.clientHeight + 1)
     measure()
     const observer = new ResizeObserver(measure)
-    observer.observe(node)
+    observer.observe(element)
     return () => observer.disconnect()
   }, [content, open])
 
@@ -111,25 +112,53 @@ function Question({ content }: { content: string }) {
 }
 
 interface ReplyProps {
+  question: string
   message: Message
-  /** This answer's source open in the sources panel, if any; 0 while the list of its references is. */
-  activeSource: number | undefined
-  onSources: (messageId: number, source: number) => void
   onRetry: (() => void) | undefined
   ratings: AnswerRatings | undefined
   onRate: RateHandler | undefined
   onNote: NoteHandler | undefined
+  onSignIn: (() => void) | undefined
+  onOpenBilling: (() => void) | undefined
 }
 
-const Reply = memo(function Reply({ message, activeSource, onSources, onRetry, ratings, onRate, onNote }: ReplyProps) {
-  const { id, content, sources, status } = message
-  const cite = useCallback((number: number) => onSources(id, number), [id, onSources])
+const Reply = memo(function Reply({
+  question,
+  message,
+  onRetry,
+  ratings,
+  onRate,
+  onNote,
+  onSignIn,
+  onOpenBilling,
+}: ReplyProps) {
+  const { id, content, status, progress, errorStatus } = message
 
   if (status === 'error') {
+    const showBilling = errorStatus === 402 && onOpenBilling
+    const showSignIn = (errorStatus === 401 || errorStatus === 403) && onSignIn
     return (
       <div className="reply-error" role="alert">
         <AlertIcon />
         <p>{message.error}</p>
+        {showBilling && (
+          <a
+            href="/billing"
+            className="button button-primary"
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+              event.preventDefault()
+              onOpenBilling()
+            }}
+          >
+            View plans
+          </a>
+        )}
+        {showSignIn && (
+          <button type="button" className="button button-primary" onClick={onSignIn}>
+            Sign in
+          </button>
+        )}
         {onRetry && (
           <button type="button" className="button button-quiet" onClick={onRetry}>
             <RetryIcon /> Try again
@@ -140,55 +169,34 @@ const Reply = memo(function Reply({ message, activeSource, onSources, onRetry, r
   }
 
   const waiting = status === 'streaming' && !content
+  const actions = status !== 'streaming' && content ? <AnswerActions question={question} content={content} /> : null
+  const canRate = Boolean(onRate && onNote && !status && content)
+
   return (
     <>
       {waiting ? (
-        <p className="reply-progress" role="status">
-          {/* The books have nothing on a message that gets no sources; it gets a short reply. */}
-          {!sources ? 'Searching the books…' : sources.length ? 'Reading the passages…' : 'Writing a reply…'}
+        <p className="reply-progress" role="status" aria-live="polite">
+          <span className="progress-indicator" aria-hidden="true" />
+          <span>{progress || 'Thinking…'}</span>
         </p>
-      ) : (
-        <Answer content={content} sourceCount={sources?.length ?? 0} onCite={cite} />
+      ) : content ? (
+        <Answer content={content} />
+      ) : null}
+      {(status === 'stopped' || (!waiting && !content)) && (
+        <p className="reply-note">{content ? 'Stopped before the answer finished.' : 'Stopped.'}</p>
       )}
-      {status === 'stopped' && <p className="reply-note">{content ? 'Stopped before the answer finished.' : 'Stopped.'}</p>}
-      {/* Listed once the answer is done, so the list does not shift while it streams. */}
-      {sources && sources.length > 0 && status !== 'streaming' && (
-        <References numbers={listedSources(content, sources.length)} open={activeSource === 0} onOpen={() => cite(0)} />
-      )}
-      {onRate && onNote && !status && content && (
+      {canRate && onRate && onNote ? (
         <div className="reply-actions">
           <AnswerFeedback
             ratings={ratings}
-            onRate={(rating) => onRate(id, 'answer', rating)}
+            onRate={(rating: Rating | null) => onRate(id, rating)}
             onNote={(note) => onNote(id, note)}
+            trailing={actions}
           />
         </div>
-      )}
+      ) : actions ? (
+        <div className="reply-actions reply-actions-end">{actions}</div>
+      ) : null}
     </>
   )
 })
-
-interface ReferencesProps {
-  /** The numbers of the sources the answer lists, from 1. */
-  numbers: readonly number[]
-  /** Whether the list of them is open in the sources panel. */
-  open: boolean
-  onOpen: () => void
-}
-
-/** One row under an answer that opens the list of its references in the sources panel. */
-function References({ numbers, open, onOpen }: ReferencesProps) {
-  return (
-    <button type="button" className="references" aria-pressed={open} onClick={onOpen}>
-      <span className="references-stack" aria-hidden="true">
-        {numbers.slice(0, 3).map((number) => (
-          <span key={number} className="reference-number">
-            {number}
-          </span>
-        ))}
-      </span>
-      {numbers.length === 1 ? '1 reference' : `${numbers.length} references`}
-      <ChevronRightIcon />
-    </button>
-  )
-}

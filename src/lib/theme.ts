@@ -1,88 +1,118 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
-export type Theme = 'light' | 'dark'
+export type ThemeChoice = 'system' | 'light' | 'dark'
+export type ResolvedTheme = 'light' | 'dark'
 
-const STORAGE_KEY = 'homeoremedica.theme'
+export const THEME_CHOICES: readonly ThemeChoice[] = ['system', 'light', 'dark']
+export const THEME_STORAGE_KEY = 'homeoremedica.theme'
+
 const LIGHT_META = '#f7f5f0'
 const DARK_META = '#141412'
 
-function readInitialTheme(): Theme {
-  if (typeof document === 'undefined') return 'light'
-  const current = document.documentElement.dataset.theme
-  if (current === 'light' || current === 'dark') return current
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved === 'light' || saved === 'dark') return saved
-  } catch {
-    // Ignore storage access failures.
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+function prefersDark(): boolean {
+  return typeof window !== 'undefined' && (window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false)
 }
 
-function writeThemeToDom(theme: Theme, persist: boolean) {
-  const dark = theme === 'dark'
-  document.documentElement.dataset.theme = theme
-  document.documentElement.classList.toggle('dark', dark)
-  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
-    meta.setAttribute('content', dark ? DARK_META : LIGHT_META)
+export function savedThemeChoice(): ThemeChoice {
+  try {
+    const value = localStorage.getItem(THEME_STORAGE_KEY)
+    return THEME_CHOICES.includes(value as ThemeChoice) ? (value as ThemeChoice) : 'system'
+  } catch {
+    return 'system'
+  }
+}
+
+export function resolveTheme(choice: ThemeChoice): ResolvedTheme {
+  return choice === 'system' ? (prefersDark() ? 'dark' : 'light') : choice
+}
+
+function writeThemeToDom(choice: ThemeChoice, persist: boolean) {
+  const root = document.documentElement
+  const dark = resolveTheme(choice) === 'dark'
+  if (choice === 'system') delete root.dataset.theme
+  else root.dataset.theme = choice
+  root.classList.toggle('dark', dark)
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    meta.content =
+      choice === 'system' ? (meta.media.includes('dark') ? DARK_META : LIGHT_META) : dark ? DARK_META : LIGHT_META
   }
   if (persist) {
     try {
-      localStorage.setItem(STORAGE_KEY, theme)
+      if (choice === 'system') localStorage.removeItem(THEME_STORAGE_KEY)
+      else localStorage.setItem(THEME_STORAGE_KEY, choice)
     } catch {
       // Ignore storage access failures.
     }
   }
 }
 
+/** Apply `choice` immediately, crossfading with View Transitions where supported. */
+export function applyTheme(choice: ThemeChoice): void {
+  const update = () => writeThemeToDom(choice, false)
+  const still = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+  if (typeof document.startViewTransition === 'function' && !still) {
+    document.startViewTransition(update).ready.catch(() => {})
+  } else {
+    update()
+  }
+  try {
+    if (choice === 'system') localStorage.removeItem(THEME_STORAGE_KEY)
+    else localStorage.setItem(THEME_STORAGE_KEY, choice)
+  } catch {
+    // Ignore storage access failures.
+  }
+}
+
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(readInitialTheme)
-  const themeRef = useRef<Theme>(theme)
-  themeRef.current = theme
+  const [choice, setChoiceState] = useState<ThemeChoice>(savedThemeChoice)
+  const [systemDark, setSystemDark] = useState<boolean>(prefersDark)
+
+  const setTheme = useCallback((next: ThemeChoice) => {
+    applyTheme(next)
+    setChoiceState(next)
+  }, [])
+
+  const cycleTheme = useCallback(() => {
+    setChoiceState((current) => {
+      const next = THEME_CHOICES[(THEME_CHOICES.indexOf(current) + 1) % THEME_CHOICES.length]!
+      applyTheme(next)
+      return next
+    })
+  }, [])
+
+  const toggleTheme = useCallback(() => {
+    setChoiceState((current) => {
+      const next: ResolvedTheme = resolveTheme(current) === 'dark' ? 'light' : 'dark'
+      applyTheme(next)
+      return next
+    })
+  }, [])
 
   useEffect(() => {
-    writeThemeToDom(theme, false)
-  }, [theme])
+    writeThemeToDom(choice, false)
+  }, [choice, systemDark])
 
   useEffect(() => {
-    const query = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = (event: MediaQueryListEvent) => {
-      try {
-        if (localStorage.getItem(STORAGE_KEY)) return
-      } catch {
-        // Follow system if storage is unavailable.
-      }
-      const next: Theme = event.matches ? 'dark' : 'light'
-      writeThemeToDom(next, false)
-      setTheme(next)
-    }
-    query.addEventListener('change', onChange)
+    const query = window.matchMedia?.('(prefers-color-scheme: dark)')
+    const onChange = (event: MediaQueryListEvent) => setSystemDark(event.matches)
+    query?.addEventListener('change', onChange)
 
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== STORAGE_KEY) return
-      const next: Theme =
-        event.newValue === 'dark' || event.newValue === 'light'
-          ? event.newValue
-          : query.matches
-            ? 'dark'
-            : 'light'
-      if (next === themeRef.current) return
+      if (event.key !== THEME_STORAGE_KEY) return
+      const next: ThemeChoice = THEME_CHOICES.includes(event.newValue as ThemeChoice)
+        ? (event.newValue as ThemeChoice)
+        : 'system'
       writeThemeToDom(next, false)
-      setTheme(next)
+      setChoiceState(next)
     }
     window.addEventListener('storage', onStorage)
 
     return () => {
-      query.removeEventListener('change', onChange)
+      query?.removeEventListener('change', onChange)
       window.removeEventListener('storage', onStorage)
     }
   }, [])
 
-  const toggleTheme = useCallback(() => {
-    const next: Theme = themeRef.current === 'dark' ? 'light' : 'dark'
-    writeThemeToDom(next, true)
-    setTheme(next)
-  }, [])
-
-  return { theme, dark: theme === 'dark', toggleTheme }
+  const resolvedTheme: ResolvedTheme = choice === 'system' ? (systemDark ? 'dark' : 'light') : choice
+  return { theme: choice, resolvedTheme, dark: resolvedTheme === 'dark', setTheme, cycleTheme, toggleTheme }
 }

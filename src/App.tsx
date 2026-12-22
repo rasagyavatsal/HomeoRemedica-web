@@ -3,26 +3,28 @@ import { SiteHeader } from '@/components/SiteHeader'
 import { useRoute } from '@/lib/router'
 import { useTheme } from '@/lib/theme'
 import { BillingPage } from '@/pages/BillingPage'
-import { LandingPage } from '@/pages/LandingPage'
 import { PrivacyPage } from '@/pages/PrivacyPage'
 import { TermsPage } from '@/pages/TermsPage'
+import ChatApp from '@/web/App.tsx'
 
 export function App() {
   const { route, navigate } = useRoute()
-  const { theme, toggleTheme } = useTheme()
+  const { resolvedTheme, toggleTheme } = useTheme()
+
+  if (route === '/') {
+    return <ChatApp onNavigate={navigate} />
+  }
 
   return (
     <>
-      <SiteHeader onNavigate={navigate} theme={theme} onToggleTheme={toggleTheme} />
+      <SiteHeader onNavigate={navigate} theme={resolvedTheme} onToggleTheme={toggleTheme} />
 
       {route === '/billing' ? (
-        <BillingPage />
+        <BillingPage onNavigate={navigate} />
       ) : route === '/privacy' ? (
         <PrivacyPage />
-      ) : route === '/terms' ? (
-        <TermsPage onNavigate={navigate} />
       ) : (
-        <LandingPage />
+        <TermsPage onNavigate={navigate} />
       )}
 
       <SiteFooter onNavigate={navigate} />

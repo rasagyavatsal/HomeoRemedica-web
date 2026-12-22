@@ -3,14 +3,14 @@ import {
   type Auth,
   type User,
   createUserWithEmailAndPassword,
-  onAuthStateChanged,
+  onIdTokenChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
 } from 'firebase/auth'
-import { type FormEvent, useCallback, useEffect, useState } from 'react'
+import { type FormEvent, type MouseEvent, useCallback, useEffect, useState } from 'react'
 
 import { CONTACT_EMAIL } from '@/data/content'
 import {
@@ -22,6 +22,7 @@ import {
   fetchClientConfig,
   initFirebaseAuth,
 } from '@/lib/billing'
+import type { RoutePath } from '@/lib/router'
 
 function formatDate(iso: string | null): string {
   if (!iso) return ''
@@ -62,7 +63,7 @@ const secondaryButtonClass =
 const inputClass =
   'w-full rounded-[10px] border border-[var(--hr-border-strong)] bg-[var(--hr-surface)] px-3.5 py-2.5 text-[15px] text-[var(--hr-text)] placeholder:text-[var(--hr-text-subtle)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]'
 
-export function BillingPage() {
+export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => void } = {}) {
   const [loadingConfig, setLoadingConfig] = useState(true)
   const [billingEnabled, setBillingEnabled] = useState(false)
   const [auth, setAuth] = useState<Auth | null>(null)
@@ -99,7 +100,7 @@ export function BillingPage() {
 
   useEffect(() => {
     if (!auth) return
-    return onAuthStateChanged(auth, (next) => {
+    return onIdTokenChanged(auth, (next) => {
       setUser(next && !next.isAnonymous ? next : null)
     })
   }, [auth])
@@ -246,10 +247,29 @@ export function BillingPage() {
   const priceLabel = status?.priceLabel || '₹1,000 / month'
   const isPro = status?.plan === 'pro'
 
+  const handleBack = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!onNavigate || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+    event.preventDefault()
+    onNavigate('/')
+  }
+
+  const switchMode = (next: 'signin' | 'signup' | 'reset') => {
+    setMode(next)
+    setError(null)
+    setNotice(null)
+  }
+
   return (
     <main className="flex-1 px-5 pt-10 pb-20 md:px-8">
       <div className="mx-auto max-w-4xl space-y-8">
         <header className="space-y-3">
+          <a
+            href="/"
+            onClick={handleBack}
+            className="inline-flex items-center gap-1.5 rounded-sm text-[14px] font-medium text-[var(--hr-accent-text)] no-underline underline-offset-3 hover:underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
+          >
+            ← Back to chat
+          </a>
           <h1 className="font-brand text-[clamp(2.1rem,4vw,3rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--hr-text)]">
             Plans &amp; billing
           </h1>
@@ -398,7 +418,7 @@ export function BillingPage() {
                 {mode !== 'signin' && (
                   <button
                     type="button"
-                    onClick={() => setMode('signin')}
+                    onClick={() => switchMode('signin')}
                     className="cursor-pointer rounded-sm underline underline-offset-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
                   >
                     Sign in instead
@@ -407,7 +427,7 @@ export function BillingPage() {
                 {mode !== 'signup' && (
                   <button
                     type="button"
-                    onClick={() => setMode('signup')}
+                    onClick={() => switchMode('signup')}
                     className="cursor-pointer rounded-sm underline underline-offset-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
                   >
                     Create account
@@ -416,7 +436,7 @@ export function BillingPage() {
                 {mode !== 'reset' && (
                   <button
                     type="button"
-                    onClick={() => setMode('reset')}
+                    onClick={() => switchMode('reset')}
                     className="cursor-pointer rounded-sm underline underline-offset-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
                   >
                     Forgot password?

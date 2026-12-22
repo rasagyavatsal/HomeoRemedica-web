@@ -1,4 +1,13 @@
-import { type CSSProperties, type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import type { AnswerRatings, FeedbackReason, Rating } from './contracts.ts'
 import { ArrowUpIcon, CheckIcon } from './icons.tsx'
@@ -8,12 +17,12 @@ import type { AnswerNote } from './useFeedback.ts'
 // The server's limit.
 const MAX_COMMENT_CHARS = 1_000
 
-const REASONS: Record<FeedbackReason, string> = {
-  wrong_remedy: 'Wrong remedy',
-  irrelevant_sources: 'Irrelevant sources',
-  missing_information: 'Missing information',
-  unclear: 'Unclear',
-}
+// HomeoLM-1 returns no passage citations, so omit `irrelevant_sources` to match Android.
+const REASONS: { key: FeedbackReason; label: string }[] = [
+  { key: 'wrong_remedy', label: 'Wrong remedy' },
+  { key: 'missing_information', label: 'Missing information' },
+  { key: 'unclear', label: 'Unclear' },
+]
 
 const UNRATED: AnswerRatings = { answer: null, sources: {}, reasons: [], comment: null }
 
@@ -22,13 +31,15 @@ interface AnswerFeedbackProps {
   onRate: (rating: Rating | null) => void
   /** Resolves with whether the note was saved. */
   onNote: (note: AnswerNote) => Promise<boolean>
+  /** Action buttons shown at the trailing end of the thumbs row (copy, share, report). */
+  trailing?: ReactNode
 }
 
 /**
  * Thumbs for an answer. Choosing one opens a box for a comment, with reasons to pick when the
  * answer was rated down; choosing it again while the box is open takes the rating back.
  */
-export function AnswerFeedback({ ratings = UNRATED, onRate, onNote }: AnswerFeedbackProps) {
+export function AnswerFeedback({ ratings = UNRATED, onRate, onNote, trailing }: AnswerFeedbackProps) {
   const { answer: rating, reasons, comment } = ratings
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState('')
@@ -47,8 +58,11 @@ export function AnswerFeedback({ ratings = UNRATED, onRate, onNote }: AnswerFeed
     }
     if (next !== rating) onRate(next)
     if (!shown) {
-      setDraft(comment ?? '')
+      // A new rating starts a fresh comment; reopening the same rating restores its saved comment.
+      setDraft(next === rating ? (comment ?? '') : '')
       setSent(0)
+    } else if (next !== rating) {
+      setDraft('')
     }
     setOpen(true)
   }
@@ -115,22 +129,23 @@ export function AnswerFeedback({ ratings = UNRATED, onRate, onNote }: AnswerFeed
             <CheckIcon />
           </span>
         )}
+        {trailing && <div className="answer-feedback-trailing">{trailing}</div>}
       </div>
       {/* Kept in the page while closed, so it can slide shut. */}
       <div className="feedback-panel" data-open={shown || undefined} inert={!shown} aria-hidden={!shown || undefined}>
         <div className="feedback-panel-inner">
           {rating === 'down' && (
             <div className="feedback-reasons" role="group" aria-label="What went wrong">
-              {(Object.keys(REASONS) as FeedbackReason[]).map((reason, index) => (
+              {REASONS.map(({ key, label }, index) => (
                 <button
-                  key={reason}
+                  key={key}
                   type="button"
                   className="feedback-reason"
                   style={{ '--chip': index } as CSSProperties}
-                  aria-pressed={reasons.includes(reason)}
-                  onClick={() => toggleReason(reason)}
+                  aria-pressed={reasons.includes(key)}
+                  onClick={() => toggleReason(key)}
                 >
-                  {REASONS[reason]}
+                  {label}
                 </button>
               ))}
             </div>

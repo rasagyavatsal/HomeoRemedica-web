@@ -1,17 +1,16 @@
-import { createContext, memo, useContext, useMemo } from 'react'
+import { memo, useEffect, useState } from 'react'
 import type { Components } from 'react-markdown'
 
-import { linkCitations } from './conversation.ts'
+import { version } from '../../package.json'
+import { CheckIcon, CopyIcon, FlagIcon, ShareIcon } from './icons.tsx'
 import { Markdown } from './Markdown.tsx'
 
-/** Opens source `number` of the answer being rendered. */
-const CiteContext = createContext<(number: number) => void>(() => {})
+export const REPORT_EMAIL = 'vatsalrasagya1@gmail.com'
+const MAX_MAILTO_CONTENT_CHARS = 1_500
 
-// Defined once, so streamed updates re-render citation buttons instead of remounting them.
+// Defined once so streamed updates reuse component instances instead of remounting them.
 const components: Components = {
   a({ href, children }) {
-    const number = href?.match(/^#source-(\d+)$/)?.[1]
-    if (number) return <CitationButton number={Number(number)} />
     return (
       <a href={href} target="_blank" rel="noreferrer">
         {children}
@@ -19,31 +18,101 @@ const components: Components = {
     )
   },
   img: () => null,
-}
-
-function CitationButton({ number }: { number: number }) {
-  const cite = useContext(CiteContext)
-  return (
-    <button type="button" className="citation" onClick={() => cite(number)} aria-label={`Source ${number}`}>
-      {number}
-    </button>
-  )
+  table({ children }) {
+    return (
+      <div className="table-scroll">
+        <table>{children}</table>
+      </div>
+    )
+  },
 }
 
 interface AnswerProps {
   content: string
-  sourceCount: number
-  onCite: (number: number) => void
 }
 
-/** An answer's Markdown, with source labels such as `[2]` as buttons. */
-export const Answer = memo(function Answer({ content, sourceCount, onCite }: AnswerProps) {
-  const markdown = useMemo(() => linkCitations(content, sourceCount), [content, sourceCount])
+/** An answer's Markdown (including GFM tables); raw HTML is dropped by react-markdown. */
+export const Answer = memo(function Answer({ content }: AnswerProps) {
   return (
-    <CiteContext.Provider value={onCite}>
-      <div className="prose">
-        <Markdown components={components}>{markdown}</Markdown>
-      </div>
-    </CiteContext.Provider>
+    <div className="prose">
+      <Markdown components={components}>{content}</Markdown>
+    </div>
   )
 })
+
+function reportHref(question: string, answer: string): string {
+  const clip = (text: string) =>
+    text.length > MAX_MAILTO_CONTENT_CHARS ? `${text.slice(0, MAX_MAILTO_CONTENT_CHARS).trimEnd()}…` : text
+  const subject = 'Report: HomeoRemedica answer'
+  const body =
+    'What is wrong with this answer?\n\n\n' +
+    `---\nQuestion:\n${clip(question)}\n\nAnswer:\n${clip(answer)}\n\nWeb version ${version}`
+  return `mailto:${REPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+}
+
+interface AnswerActionsProps {
+  question: string
+  content: string
+}
+
+/** Copy, Share (when supported by the browser), and Report actions under a finished or stopped answer. */
+export function AnswerActions({ question, content }: AnswerActionsProps) {
+  const [copied, setCopied] = useState(false)
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 1600)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(content)
+      setCopied(true)
+    } catch {
+      // Ignore clipboard permission denials.
+    }
+  }
+
+  const share = async () => {
+    try {
+      await navigator.share({ title: 'HomeoRemedica answer', text: content })
+    } catch {
+      // Dismissing the share sheet is not an error.
+    }
+  }
+
+  return (
+    <div className="answer-actions" role="group" aria-label="Answer actions">
+      <button
+        type="button"
+        className="icon-button answer-action"
+        onClick={() => void copy()}
+        aria-label={copied ? 'Copied' : 'Copy answer'}
+        title={copied ? 'Copied' : 'Copy answer'}
+      >
+        {copied ? <CheckIcon /> : <CopyIcon />}
+      </button>
+      {canShare && (
+        <button
+          type="button"
+          className="icon-button answer-action"
+          onClick={() => void share()}
+          aria-label="Share answer"
+          title="Share answer"
+        >
+          <ShareIcon />
+        </button>
+      )}
+      <a
+        href={reportHref(question, content)}
+        className="icon-button answer-action"
+        aria-label="Report answer"
+        title="Report answer"
+      >
+        <FlagIcon />
+      </a>
+    </div>
+  )
+}

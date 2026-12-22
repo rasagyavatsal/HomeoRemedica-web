@@ -4,11 +4,11 @@ import type { MouseEvent } from 'react'
 
 import { BrandMark, BrandWordmark } from '@/components/BrandMark'
 import type { RoutePath } from '@/lib/router'
-import type { Theme } from '@/lib/theme'
+import type { ResolvedTheme } from '@/lib/theme'
 
 interface SiteHeaderProps {
   onNavigate: (to: RoutePath) => void
-  theme: Theme
+  theme: ResolvedTheme
   onToggleTheme: () => void
 }
 

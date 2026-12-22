@@ -1,13 +1,14 @@
 import { type ReactNode, useState } from 'react'
 
 import type { ChatSummary } from './contracts.ts'
-import { CloseIcon, PlusIcon, SearchIcon, TrashIcon } from './icons.tsx'
+import { CloseIcon, NewChatIcon, SearchIcon, TrashIcon } from './icons.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
 
 interface SidebarProps {
   /** Saved chats, newest first; null while they load. */
   chats: readonly ChatSummary[] | null
   activeId: string
+  drawer?: boolean
   onNew: () => void
   onOpen: (id: string) => void
   onDelete: (id: string) => void
@@ -16,12 +17,14 @@ interface SidebarProps {
   footer?: ReactNode
 }
 
+// Wide screens show search from the 6th chat; phones/drawers show it from the first (matches Android).
 const SEARCH_FROM = 6
 
-export function Sidebar({ chats, activeId, onNew, onOpen, onDelete, onClose, footer }: SidebarProps) {
+export function Sidebar({ chats, activeId, drawer = false, onNew, onOpen, onDelete, onClose, footer }: SidebarProps) {
   const [query, setQuery] = useState('')
-  const [confirming, setConfirming] = useState<string | null>(null)
-  const filtered = chats?.filter((chat) => chat.title.toLowerCase().includes(query.trim().toLowerCase())) ?? []
+  const trimmed = query.trim()
+  const filtered = chats?.filter((chat) => chat.title.toLowerCase().includes(trimmed.toLowerCase())) ?? []
+  const showSearch = Boolean(chats && (drawer ? chats.length > 0 : chats.length >= SEARCH_FROM))
 
   return (
     <nav className="sidebar" aria-label="Chats">
@@ -33,7 +36,7 @@ export function Sidebar({ chats, activeId, onNew, onOpen, onDelete, onClose, foo
           </span>
         </button>
         <div className="sidebar-tools">
-          <ThemeToggle />
+          {!drawer && <ThemeToggle />}
           <button type="button" className="icon-button sidebar-close" onClick={onClose} aria-label="Close chats">
             <CloseIcon />
           </button>
@@ -42,13 +45,28 @@ export function Sidebar({ chats, activeId, onNew, onOpen, onDelete, onClose, foo
 
       <div className="sidebar-actions">
         <button type="button" className="button button-outline new-chat" onClick={onNew}>
-          <PlusIcon /> New chat
+          <NewChatIcon /> New chat
         </button>
-        {chats && chats.length >= SEARCH_FROM && (
+        {showSearch && (
           <label className="sidebar-search">
             <SearchIcon />
             <span className="visually-hidden">Search chats</span>
-            <input type="search" value={query} placeholder="Search chats" onChange={(event) => setQuery(event.target.value)} />
+            <input
+              type="search"
+              value={query}
+              placeholder="Search chats"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            {query && (
+              <button
+                type="button"
+                className="icon-button sidebar-search-clear"
+                onClick={() => setQuery('')}
+                aria-label="Clear search"
+              >
+                <CloseIcon />
+              </button>
+            )}
           </label>
         )}
       </div>
@@ -61,52 +79,32 @@ export function Sidebar({ chats, activeId, onNew, onOpen, onDelete, onClose, foo
         ) : chats.length === 0 ? (
           <p className="sidebar-empty">Your chats will appear here.</p>
         ) : filtered.length === 0 ? (
-          <p className="sidebar-empty">No chats match “{query.trim()}”.</p>
+          <p className="sidebar-empty">No chats match “{trimmed}”.</p>
         ) : (
           groupByAge(filtered).map(({ label, chats: group }) => (
             <section key={label} className="chat-group" aria-label={label}>
               <h2 className="eyebrow chat-group-label">{label}</h2>
               <ul className="chat-list">
-                {group.map((chat) =>
-                  confirming === chat.id ? (
-                    <li key={chat.id} className="chat-item chat-item-confirm">
-                      <span>Delete this chat?</span>
-                      <button
-                        type="button"
-                        className="button button-danger button-small"
-                        onClick={() => {
-                          setConfirming(null)
-                          onDelete(chat.id)
-                        }}
-                        autoFocus
-                      >
-                        Delete
-                      </button>
-                      <button type="button" className="button button-quiet button-small" onClick={() => setConfirming(null)}>
-                        Cancel
-                      </button>
-                    </li>
-                  ) : (
-                    <li key={chat.id} className="chat-item" data-active={chat.id === activeId || undefined}>
-                      <button
-                        type="button"
-                        className="chat-link"
-                        onClick={() => onOpen(chat.id)}
-                        aria-current={chat.id === activeId ? 'page' : undefined}
-                      >
-                        {chat.title}
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-button chat-delete"
-                        onClick={() => setConfirming(chat.id)}
-                        aria-label={`Delete “${chat.title}”`}
-                      >
-                        <TrashIcon />
-                      </button>
-                    </li>
-                  ),
-                )}
+                {group.map((chat) => (
+                  <li key={chat.id} className="chat-item" data-active={chat.id === activeId || undefined}>
+                    <button
+                      type="button"
+                      className="chat-link"
+                      onClick={() => onOpen(chat.id)}
+                      aria-current={chat.id === activeId ? 'page' : undefined}
+                    >
+                      {chat.title}
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button chat-delete"
+                      onClick={() => onDelete(chat.id)}
+                      aria-label={`Delete “${chat.title}”`}
+                    >
+                      <TrashIcon />
+                    </button>
+                  </li>
+                ))}
               </ul>
             </section>
           ))
