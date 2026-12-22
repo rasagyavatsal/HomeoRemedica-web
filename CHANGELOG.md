@@ -7,6 +7,27 @@
 * **corpus:** rename the source dataset to `dataset/corpus.json` and consolidate each release into
   one `corpus.sqlite` database with book-filtered retrieval.
 
+## [11.5.0](https://github.com/rasagyavatsal/homeoremedica-web/compare/v11.4.0...v11.5.0) (2026-12-22)
+
+
+### Features
+
+* **auth:** open sign-in screen first for signed-out users ([5d9d264](https://github.com/rasagyavatsal/homeoremedica-web/commit/5d9d2644e5c421ff3163fffc3d63098d72a573f4))
+* **billing:** add web billing page and subscription legal copy ([c06e0ec](https://github.com/rasagyavatsal/homeoremedica-web/commit/c06e0ec9ee633126e81063606054c95f7bfdb024))
+* **web:** unpause chat app at / with full Android parity ([3cdfeb3](https://github.com/rasagyavatsal/homeoremedica-web/commit/3cdfeb35c6f510479ff9d17ccd49cb968d19d755))
+
+
+### Bug Fixes
+
+* **auth:** wait for verified token on refresh and preserve guest merge across billing ([ee97341](https://github.com/rasagyavatsal/homeoremedica-web/commit/ee97341f45fe89f7924861faa8c5498245a0d4e2))
+* **billing:** clear merge token on sign-out, handle checkout return errors, and escape route HTML ([97e8ee8](https://github.com/rasagyavatsal/homeoremedica-web/commit/97e8ee8761cf5e2bce5a19dd0a61a94cef24951f))
+* **chat:** clear stale session state, drop unsafe link tags, and dedupe billing menu link ([d41978d](https://github.com/rasagyavatsal/homeoremedica-web/commit/d41978d80281cf941226f1a47397204669e93c7f))
+* **ci:** pass VITE_API_ORIGIN only to build step ([c2ea843](https://github.com/rasagyavatsal/homeoremedica-web/commit/c2ea843141457214d4350e08429348d708123cc6))
+* remove included books and repertories from the landing page ([c48572a](https://github.com/rasagyavatsal/homeoremedica-web/commit/c48572a5786b0582259647946ea058ad9ee70690))
+* **settings:** keep menu item links neutral inside mobile Settings dialog ([910ff8e](https://github.com/rasagyavatsal/homeoremedica-web/commit/910ff8e8c54187d8b091b92b043f9f75d901d9b9))
+* **theme:** avoid transition mismatch when switching theme inside a modal dialog ([83bbeff](https://github.com/rasagyavatsal/homeoremedica-web/commit/83bbeff73599daf6331a61b31c3574ccc0e68b49))
+* update legal copy and phone preview for HomoeoLM-1 ([944088e](https://github.com/rasagyavatsal/homeoremedica-web/commit/944088e6b021156d8b0a70235f80c550e722bca5))
+
 ## [11.4.0](https://github.com/rasagyavatsal/homeoremedica-web/compare/v11.3.0...v11.4.0) (2026-12-17)
 
 
