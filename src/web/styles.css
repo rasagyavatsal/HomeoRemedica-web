@@ -887,7 +887,7 @@
 }
 
 .hr-chat .legal-links a,
-.hr-chat .dialog a {
+.hr-chat .dialog a:not(.menu-item) {
   color: var(--color-accent-text);
   text-decoration: underline;
   text-underline-offset: 2px;
