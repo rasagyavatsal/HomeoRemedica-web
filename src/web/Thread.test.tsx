@@ -74,6 +74,22 @@ describe('reply states', () => {
     expect(report.getAttribute('href')).toContain('mailto:vatsalrasagya1@gmail.com?')
   })
 
+  it('drops unsafe links as plain text instead of styling them as clickable links', async () => {
+    render(
+      <Thread
+        messages={[
+          { id: 0, role: 'user', content: 'Test' },
+          { id: 1, role: 'assistant', content: 'Try [bad link](javascript:alert(1)) or [safe](https://example.com).' },
+        ]}
+        onRetry={noop}
+      />,
+    )
+
+    expect(await screen.findByRole('link', { name: 'safe' })).toHaveAttribute('href', 'https://example.com')
+    expect(screen.getByText(/bad link/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'bad link' })).not.toBeInTheDocument()
+  })
+
   it('shows stopped placeholders with and without partial content', () => {
     const { rerender } = render(
       <Thread messages={[{ id: 1, role: 'assistant', content: '', status: 'stopped' }]} onRetry={noop} />,

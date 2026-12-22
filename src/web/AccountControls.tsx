@@ -121,12 +121,7 @@ export function AccountControls({
   )
 }
 
-function PlanSummary({ billing, showLink, onNavigateBilling, onClose }: {
-  billing: BillingStatus
-  showLink: boolean
-  onNavigateBilling: (event: MouseEvent<HTMLAnchorElement>) => void
-  onClose?: () => void
-}) {
+function PlanSummary({ billing }: { billing: BillingStatus }) {
   const planName = billing.plan === 'pro' ? 'Pro' : 'Free'
   const fastText =
     billing.usage.fastLimit === null
@@ -142,18 +137,6 @@ function PlanSummary({ billing, showLink, onNavigateBilling, onClose }: {
       </p>
       {billing.cancelAtPeriodEnd && billing.currentPeriodEnd && (
         <p className="account-plan-meta">Ends {formatDate(billing.currentPeriodEnd)}</p>
-      )}
-      {showLink && (
-        <a
-          href="/billing"
-          className="account-plan-link"
-          onClick={(event) => {
-            onNavigateBilling(event)
-            onClose?.()
-          }}
-        >
-          {billing.plan === 'pro' ? 'Manage subscription' : 'Upgrade or manage plan'}
-        </a>
       )}
     </div>
   )
@@ -278,12 +261,7 @@ function AccountMenu({
             {billing && (
               <div className="settings-section">
                 <h3 className="eyebrow">Plan</h3>
-                <PlanSummary
-                  billing={billing}
-                  showLink={showBillingLink}
-                  onNavigateBilling={onNavigateBilling}
-                  onClose={() => setOpen(false)}
-                />
+                <PlanSummary billing={billing} />
               </div>
             )}
 
@@ -347,12 +325,7 @@ function AccountMenu({
         >
           {billing && (
             <>
-              <PlanSummary
-                billing={billing}
-                showLink={showBillingLink}
-                onNavigateBilling={onNavigateBilling}
-                onClose={() => setOpen(false)}
-              />
+              <PlanSummary billing={billing} />
               <div role="separator" className="menu-separator" />
             </>
           )}
@@ -404,6 +377,7 @@ function DeleteAccountDialog({
     setError(null)
     try {
       await onDelete()
+      onClose()
     } catch (caught) {
       setError(errorMessage(caught))
       setWorking(false)

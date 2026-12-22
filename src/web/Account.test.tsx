@@ -243,6 +243,7 @@ it('shows plan usage and billing links when billing is enabled', async () => {
   expect(await screen.findByText('Free plan')).toBeInTheDocument()
   expect(screen.getByText('Fast: 3 / 15 · Deep: 1 / 2')).toBeInTheDocument()
   expect(screen.getByRole('menuitem', { name: 'Plans & billing' })).toHaveAttribute('href', '/billing')
+  expect(screen.getByRole('menu').querySelectorAll('a[href="/billing"]')).toHaveLength(1)
 })
 
 it('keeps chats on this device until a new account’s email is verified', async () => {
@@ -352,6 +353,36 @@ it('signs out to a fresh chat', async () => {
 
   expect(await screen.findByRole('button', { name: 'Guest' })).toBeInTheDocument()
   expect(screen.queryByText('Private answer.')).not.toBeInTheDocument()
+})
+
+it('does not leak an unsaved guest pending answer into a newly signed-in account', async () => {
+  localStorage.setItem('homeoremedica.openChat', 'guest-pending')
+  localStorage.setItem(
+    'homeoremedica.pending.v1',
+    JSON.stringify({
+      id: 'guest-pending',
+      title: 'Unsaved guest question',
+      updatedAt: 100,
+      messages: [
+        { id: 0, role: 'user', content: 'Unsaved guest question' },
+        { id: 1, role: 'assistant', content: '', status: 'streaming' },
+      ],
+      history: [],
+    }),
+  )
+  const { requests } = serve()
+  render(<App />)
+
+  await openSignIn()
+  const dialog = screen.getByRole('dialog', { name: 'Sign in' })
+  await userEvent.type(within(dialog).getByLabelText('Email'), 'alice@example.com')
+  await userEvent.type(within(dialog).getByLabelText('Password'), 'secret123')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Sign in' }))
+
+  expect(await screen.findByRole('button', { name: 'alice@example.com' })).toBeInTheDocument()
+  expect(requests).not.toContain('GET /api/chats/guest-pending')
+  expect(localStorage.getItem('homeoremedica.openChat')).toBeNull()
+  expect(localStorage.getItem('homeoremedica.pending.v1')).toBeNull()
 })
 
 it('deletes the account after confirmation with subscription warning', async () => {

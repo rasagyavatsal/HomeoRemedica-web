@@ -11,6 +11,7 @@ const MAX_MAILTO_CONTENT_CHARS = 1_500
 // Defined once so streamed updates reuse component instances instead of remounting them.
 const components: Components = {
   a({ href, children }) {
+    if (!href) return <>{children}</>
     return (
       <a href={href} target="_blank" rel="noreferrer">
         {children}

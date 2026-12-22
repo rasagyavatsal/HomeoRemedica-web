@@ -166,7 +166,11 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
     const apply = async () => {
       if (session.kind === 'guest') {
         const fresh = from?.kind === 'verified' || from?.kind === 'unverified'
-        if (fresh) setWorkspaceKey((key) => key + 1)
+        if (fresh) {
+          openChat.set(null)
+          pendingAnswer.clear()
+          setWorkspaceKey((key) => key + 1)
+        }
         if (local.all().length > 0) {
           setLibrary(null)
           try {
@@ -200,7 +204,13 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
 
       if (session.kind === 'unverified') {
         const fresh = from !== null && from.kind !== 'anonymous' && from.kind !== 'guest'
-        if (fresh) setWorkspaceKey((key) => key + 1)
+        if (fresh) {
+          if (from.uid !== session.uid) {
+            openChat.set(null)
+            pendingAnswer.clear()
+          }
+          setWorkspaceKey((key) => key + 1)
+        }
         if (active) setLibrary(new UnverifiedLibrary(local, createRemote(auth)))
         return
       }
@@ -211,7 +221,20 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
       if (from?.kind === 'anonymous' && from.uid === session.uid && !pendingMerge && !hasLocal) {
         return
       }
-      const fresh = from !== null && from.kind !== 'anonymous'
+      const switchedAccount = from !== null && from.uid !== session.uid
+      if (switchedAccount) {
+        const pendingId = pendingAnswer.get()?.id
+        const remembered = openChat.get()
+        if (
+          from.kind === 'verified' ||
+          from.kind === 'unverified' ||
+          (pendingId && pendingId === remembered)
+        ) {
+          openChat.set(null)
+        }
+        pendingAnswer.clear()
+      }
+      const fresh = from !== null && from.kind !== 'anonymous' && from.uid !== session.uid
       if (fresh) setWorkspaceKey((key) => key + 1)
       setLibrary(null)
       const remote = createRemote(auth)
