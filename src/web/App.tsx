@@ -85,14 +85,25 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
     })
   }, [])
 
-  // Warm the Memory Model on mount and when returning to this tab.
-  useEffect(() => {
-    void warmup()
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void warmup()
+  const lastWarmupAt = useRef(0)
+  const warmOnFocus = useCallback(() => {
+    const current = accountRef.current
+    if (current === undefined) return
+    const client = authRef.current
+    if (client && (!current || current.anonymous || !current.verified)) return
+    const now = Date.now()
+    if (lastWarmupAt.current && now - lastWarmupAt.current < 30_000) return
+    lastWarmupAt.current = now
+    if (!client) {
+      void warmup()
+      return
     }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
+    void client
+      .token()
+      .then((token) => warmup(token))
+      .catch(() => {
+        lastWarmupAt.current = 0
+      })
   }, [])
 
   // Accounts are optional: without them, or if they fail to load, chats stay in this browser.
@@ -363,6 +374,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
         deletedRef={deletedRef}
         restoreSignal={restoreSignal}
         getToken={getToken}
+        onComposerFocus={warmOnFocus}
         onAnswerSettled={refreshBilling}
         onSignIn={auth ? () => setSigningIn(true) : undefined}
         onOpenBilling={onNavigate ? () => onNavigate('/billing') : undefined}
@@ -407,6 +419,7 @@ interface WorkspaceProps {
   deletedRef: { current: DeletedChat | null }
   restoreSignal: number
   getToken: () => Promise<string | null>
+  onComposerFocus?: (() => void) | undefined
   onAnswerSettled: () => void
   onSignIn?: (() => void) | undefined
   onOpenBilling?: (() => void) | undefined
@@ -422,6 +435,7 @@ function Workspace({
   deletedRef,
   restoreSignal,
   getToken,
+  onComposerFocus,
   onAnswerSettled,
   onSignIn,
   onOpenBilling,
@@ -682,6 +696,7 @@ function Workspace({
               busy={chat.busy}
               onAsk={chat.ask}
               onStop={chat.stop}
+              onFocus={onComposerFocus}
             />
           </div>
         </footer>

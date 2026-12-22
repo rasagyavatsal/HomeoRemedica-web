@@ -45,7 +45,7 @@ beforeEach(() => {
 })
 
 describe('asking', () => {
-  it('warms up on open, shows HomeoLM-1 subtitle, streams answers, and sends Fast/Deep mode', async () => {
+  it('warms up on composer focus, shows HomeoLM-1 subtitle, streams answers, and sends Fast/Deep mode', async () => {
     const { asked, warmups } = serve({
       chat: [
         () => answerStream('Fast answer about Pulsatilla.', [], 'First?'),
@@ -54,8 +54,14 @@ describe('asking', () => {
     })
     render(<App />)
 
-    await waitFor(() => expect(warmups()).toBeGreaterThanOrEqual(1))
     expect(screen.getByText('HomeoLM-1')).toBeInTheDocument()
+    expect(await screen.findByText('Your chats will appear here.')).toBeInTheDocument()
+    expect(warmups()).toBe(0)
+
+    const composer = screen.getByRole('textbox', { name: 'Your question' })
+    composer.blur()
+    composer.focus()
+    await waitFor(() => expect(warmups()).toBe(1))
 
     await ask('First?')
     expect(await screen.findByText('Fast answer about Pulsatilla.')).toBeInTheDocument()

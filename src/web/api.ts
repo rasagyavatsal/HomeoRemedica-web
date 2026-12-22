@@ -75,11 +75,14 @@ export async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 /** Best-effort wakeup for the scale-to-zero HomeoLM-1 Memory Model instance. */
-export async function warmup(): Promise<void> {
+export async function warmup(token?: string | null): Promise<void> {
   try {
     await fetch(apiUrl('/api/warmup'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: '{}',
     })
   } catch {

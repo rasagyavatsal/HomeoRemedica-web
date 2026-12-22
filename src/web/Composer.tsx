@@ -25,6 +25,7 @@ interface ComposerProps {
   busy: boolean
   onAsk: (question: string) => void
   onStop: () => void
+  onFocus?: (() => void) | undefined
   ref?: Ref<ComposerHandle>
 }
 
@@ -38,6 +39,7 @@ export function Composer({
   busy,
   onAsk,
   onStop,
+  onFocus,
   ref,
 }: ComposerProps) {
   const field = useRef<HTMLTextAreaElement>(null)
@@ -81,6 +83,7 @@ export function Composer({
         maxLength={MAX_QUESTION_CHARS}
         placeholder={compact ? 'Ask about a remedy or symptom…' : 'Ask about a remedy, symptom or principle…'}
         onChange={(event) => onDraftChange(event.target.value.slice(0, MAX_QUESTION_CHARS))}
+        onFocus={onFocus}
         onKeyDown={onKeyDown}
         autoFocus
       />
