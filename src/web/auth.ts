@@ -37,6 +37,30 @@ export interface AuthClient {
 }
 
 const connectedEmulators = new WeakSet<object>()
+const PENDING_MERGE_KEY = 'homeoremedica.pendingMerge'
+let fallbackPendingMerge: string | null = null
+
+export function rememberPendingMergeToken(token: string | null): void {
+  fallbackPendingMerge = token
+  try {
+    if (token) sessionStorage.setItem(PENDING_MERGE_KEY, token)
+    else sessionStorage.removeItem(PENDING_MERGE_KEY)
+  } catch {
+    // Fallback remains in memory when sessionStorage is unavailable.
+  }
+}
+
+export function getPendingMergeToken(): string | null {
+  try {
+    return sessionStorage.getItem(PENDING_MERGE_KEY) ?? fallbackPendingMerge
+  } catch {
+    return fallbackPendingMerge
+  }
+}
+
+export function clearPendingMergeToken(token: string): void {
+  if (getPendingMergeToken() === token) rememberPendingMergeToken(null)
+}
 
 export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<AuthClient> {
   const [{ getApps, initializeApp }, firebase] = await Promise.all([
@@ -56,8 +80,24 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
   }
   auth.useDeviceLanguage()
 
-  let pendingMerge: string | null = null
   let anonInFlight: Promise<void> | null = null
+  let refreshing: Promise<void> | null = null
+  let isRefreshing = false
+  const listeners = new Set<(account: Account | null) => void>()
+
+  const toAccount = (user: typeof auth.currentUser): Account | null =>
+    user && {
+      uid: user.uid,
+      email: user.email,
+      name: user.displayName,
+      verified: user.emailVerified,
+      anonymous: user.isAnonymous,
+    }
+
+  const notifyAll = () => {
+    const snapshot = toAccount(auth.currentUser)
+    for (const listener of listeners) listener(snapshot)
+  }
 
   const currentAnonymousToken = async (): Promise<string | null> => {
     const user = auth.currentUser
@@ -71,21 +111,28 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
 
   return {
     // ID token changes include sign-in, sign-out, and the refresh after an email is verified.
-    subscribe: (listener) =>
-      firebase.onIdTokenChanged(auth, (user) =>
-        listener(
-          user && {
-            uid: user.uid,
-            email: user.email,
-            name: user.displayName,
-            verified: user.emailVerified,
-            anonymous: user.isAnonymous,
-          },
-        ),
-      ),
+    // While `refresh()` is upgrading an unverified session, wait until `getIdToken(true)` completes
+    // so downstream API calls carry `email_verified: true` instead of the stale token from `reload()`.
+    subscribe: (listener) => {
+      listeners.add(listener)
+      const unsubscribe = firebase.onIdTokenChanged(auth, (user) => {
+        if (isRefreshing && user?.emailVerified) return
+        listener(toAccount(user))
+      })
+      return () => {
+        listeners.delete(listener)
+        unsubscribe()
+      }
+    },
     async token() {
+      if (refreshing) await refreshing
       const user = auth.currentUser
       if (!user) throw new ShownError('Please sign in again.')
+      if (user.emailVerified && !user.isAnonymous) {
+        const result = await user.getIdTokenResult()
+        if (result.claims.email_verified !== true) return user.getIdToken(true)
+        return result.token
+      }
       return user.getIdToken()
     },
     async signInAnonymously() {
@@ -100,17 +147,15 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
       }
       await anonInFlight
     },
-    pendingMergeToken: () => pendingMerge,
-    clearPendingMergeToken(token) {
-      if (pendingMerge === token) pendingMerge = null
-    },
+    pendingMergeToken: getPendingMergeToken,
+    clearPendingMergeToken,
     async signIn(email, password) {
       const anonToken = await currentAnonymousToken()
-      if (anonToken) pendingMerge = anonToken
+      if (anonToken) rememberPendingMergeToken(anonToken)
       try {
         await firebase.signInWithEmailAndPassword(auth, email, password)
       } catch (error) {
-        if (anonToken && pendingMerge === anonToken) pendingMerge = null
+        if (anonToken) clearPendingMergeToken(anonToken)
         throw error
       }
     },
@@ -138,7 +183,7 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
         }
         // This Google account already exists: sign into it and merge the anonymous guest session on the server.
         const anonToken = await currentAnonymousToken()
-        if (anonToken) pendingMerge = anonToken
+        if (anonToken) rememberPendingMergeToken(anonToken)
         try {
           const existingCredential = firebase.GoogleAuthProvider.credentialFromError(error as Parameters<typeof firebase.GoogleAuthProvider.credentialFromError>[0])
           if (existingCredential) {
@@ -147,7 +192,7 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
             await firebase.signInWithPopup(auth, provider)
           }
         } catch (signInError) {
-          if (anonToken && pendingMerge === anonToken) pendingMerge = null
+          if (anonToken) clearPendingMergeToken(anonToken)
           throw signInError
         }
       }
@@ -160,13 +205,23 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
     async refresh() {
       const user = auth.currentUser
       if (!user || user.emailVerified) return
-      await user.reload()
-      // Fetch a fresh ID token with the verified claim before callers hit the API.
-      if (user.emailVerified) await user.getIdToken(true)
+      if (!refreshing) {
+        isRefreshing = true
+        refreshing = (async () => {
+          await user.reload()
+          // Fetch a fresh ID token with the verified claim before callers hit the API.
+          if (user.emailVerified) await user.getIdToken(true)
+        })().finally(() => {
+          isRefreshing = false
+          refreshing = null
+          notifyAll()
+        })
+      }
+      await refreshing
     },
     resetPassword: (email) => firebase.sendPasswordResetEmail(auth, email),
     async signOut() {
-      pendingMerge = null
+      rememberPendingMergeToken(null)
       await firebase.signOut(auth)
     },
   }

@@ -1,4 +1,4 @@
-import { type Auth, connectAuthEmulator, getAuth } from 'firebase/auth'
+import { type Auth, type User, connectAuthEmulator, getAuth } from 'firebase/auth'
 import { getApps, initializeApp } from 'firebase/app'
 
 import { ApiError, apiUrl, failure } from '@/web/api.ts'
@@ -42,6 +42,15 @@ async function readJson<T>(response: Response): Promise<T> {
   const payload = (await response.json().catch(() => null)) as T | null
   if (!payload) throw new ApiError('The server returned an unexpected response.', response.status)
   return payload
+}
+
+export async function freshIdToken(user: User): Promise<string> {
+  if (user.emailVerified && !user.isAnonymous) {
+    const result = await user.getIdTokenResult()
+    if (result.claims.email_verified !== true) return user.getIdToken(true)
+    return result.token
+  }
+  return user.getIdToken()
 }
 
 export async function fetchClientConfig(): Promise<ClientConfig> {

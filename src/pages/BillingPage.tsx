@@ -1,11 +1,16 @@
 import {
+  EmailAuthProvider,
   GoogleAuthProvider,
   type Auth,
+  type AuthError,
   type User,
   createUserWithEmailAndPassword,
+  linkWithCredential,
+  linkWithPopup,
   onIdTokenChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -20,9 +25,11 @@ import {
   createPortalSession,
   fetchBillingStatus,
   fetchClientConfig,
+  freshIdToken,
   initFirebaseAuth,
 } from '@/lib/billing'
 import type { RoutePath } from '@/lib/router'
+import { clearPendingMergeToken, rememberPendingMergeToken } from '@/web/auth.ts'
 
 function formatDate(iso: string | null): string {
   if (!iso) return ''
@@ -109,7 +116,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
     setLoadingStatus(true)
     setError(null)
     try {
-      const token = await signedInUser.getIdToken()
+      const token = await freshIdToken(signedInUser)
       const next = await fetchBillingStatus(token)
       setStatus(next)
       return next
@@ -130,7 +137,17 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
     let timer: number | undefined
     const run = async (attemptsLeft: number) => {
       const loaded = await loadStatus(user)
-      if (cancelled || !returnedFromCheckout || loaded?.plan === 'pro' || attemptsLeft <= 0) return
+      if (cancelled || !returnedFromCheckout) return
+      if (loaded?.plan === 'pro') {
+        setNotice('Your Pro subscription is active.')
+        return
+      }
+      if (attemptsLeft <= 0) {
+        setNotice(
+          `Payment confirmation is taking longer than expected. Refresh in a minute, or contact ${CONTACT_EMAIL} if you were charged.`,
+        )
+        return
+      }
       setNotice('Confirming your payment with Dodo Payments. Your plan updates automatically in a moment.')
       timer = window.setTimeout(() => {
         void run(attemptsLeft - 1)
@@ -148,8 +165,29 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
     setBusyAction('auth')
     setError(null)
     setNotice(null)
+    const provider = new GoogleAuthProvider()
+    const anonymous = auth.currentUser?.isAnonymous ? auth.currentUser : null
     try {
-      await signInWithPopup(auth, new GoogleAuthProvider())
+      if (!anonymous) {
+        await signInWithPopup(auth, provider)
+        return
+      }
+      try {
+        await linkWithPopup(anonymous, provider)
+      } catch (linkError) {
+        const code = typeof linkError === 'object' && linkError !== null && 'code' in linkError ? String(linkError.code) : ''
+        if (code !== 'auth/credential-already-in-use' && code !== 'auth/email-already-in-use') throw linkError
+        const anonToken = await anonymous.getIdToken(false).catch(() => null)
+        if (anonToken) rememberPendingMergeToken(anonToken)
+        try {
+          const existingCredential = GoogleAuthProvider.credentialFromError(linkError as AuthError)
+          if (existingCredential) await signInWithCredential(auth, existingCredential)
+          else await signInWithPopup(auth, provider)
+        } catch (signInError) {
+          if (anonToken) clearPendingMergeToken(anonToken)
+          throw signInError
+        }
+      }
     } catch (err: unknown) {
       const message = authErrorText(err)
       if (message) setError(message)
@@ -169,11 +207,23 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
         await sendPasswordResetEmail(auth, email.trim())
         setNotice('Password reset link sent. Check your inbox.')
       } else if (mode === 'signup') {
-        const cred = await createUserWithEmailAndPassword(auth, email.trim(), password)
-        await sendEmailVerification(cred.user)
+        const anonymous = auth.currentUser?.isAnonymous ? auth.currentUser : null
+        const cred = anonymous
+          ? await linkWithCredential(anonymous, EmailAuthProvider.credential(email.trim(), password))
+          : await createUserWithEmailAndPassword(auth, email.trim(), password)
+        await sendEmailVerification(cred.user).catch(() => {})
         setNotice('Account created. Verify your email address from the link we sent, then refresh this page.')
       } else {
-        await signInWithEmailAndPassword(auth, email.trim(), password)
+        const anonToken = auth.currentUser?.isAnonymous
+          ? await auth.currentUser.getIdToken(false).catch(() => null)
+          : null
+        if (anonToken) rememberPendingMergeToken(anonToken)
+        try {
+          await signInWithEmailAndPassword(auth, email.trim(), password)
+        } catch (signInError) {
+          if (anonToken) clearPendingMergeToken(anonToken)
+          throw signInError
+        }
       }
     } catch (err: unknown) {
       const message = authErrorText(err)
@@ -221,7 +271,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
     setBusyAction('checkout')
     setError(null)
     try {
-      const token = await user.getIdToken()
+      const token = await freshIdToken(user)
       const url = await createCheckoutSession(token)
       window.location.assign(url)
     } catch (err: unknown) {
@@ -235,7 +285,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
     setBusyAction('portal')
     setError(null)
     try {
-      const token = await user.getIdToken()
+      const token = await freshIdToken(user)
       const url = await createPortalSession(token)
       window.location.assign(url)
     } catch (err: unknown) {
