@@ -99,6 +99,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
   useEffect(() => {
     let active = true
     let unsubscribe = () => {}
+    let prompted = false
     getJson<ClientConfig>('/api/config')
       .then(async ({ auth: config, billingEnabled: billed }) => {
         if (!active) return
@@ -110,7 +111,14 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
         const client = await connectAuth(config)
         if (!active) return
         setAuth(client)
-        unsubscribe = client.subscribe(setAccount)
+        unsubscribe = client.subscribe((next) => {
+          if (!active) return
+          setAccount(next)
+          if (!prompted) {
+            prompted = true
+            if (!next || next.anonymous) setSigningIn(true)
+          }
+        })
       })
       .catch(() => active && setAccount(null))
     return () => {
@@ -373,7 +381,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
         }
       />
       {signingIn && auth && <AuthDialog auth={auth} onClose={() => setSigningIn(false)} />}
-      <PractitionerNotice />
+      {account !== undefined && !signingIn && <PractitionerNotice />}
       {notice && (
         <div className="toast" role="alert">
           <p>{notice.text}</p>

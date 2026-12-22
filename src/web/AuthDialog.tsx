@@ -48,7 +48,15 @@ export function AuthDialog({ auth, onClose }: { auth: AuthClient; onClose: () =>
   }
 
   return (
-    <Dialog title={TITLES[mode]} onClose={onClose}>
+    <Dialog
+      title={TITLES[mode]}
+      description={
+        mode === 'reset'
+          ? undefined
+          : 'Sign in with Google or a verified email address to ask questions and sync your chats.'
+      }
+      onClose={onClose}
+    >
       {mode !== 'reset' && (
         <>
           <button

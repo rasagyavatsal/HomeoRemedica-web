@@ -169,9 +169,8 @@ function sidebar() {
   return screen.getByRole('navigation', { name: 'Chats' })
 }
 
-async function openSignIn() {
-  await userEvent.click(await screen.findByRole('button', { name: 'Guest' }))
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Sign in to sync chats' }))
+async function initialSignInDialog() {
+  return screen.findByRole('dialog', { name: 'Sign in' })
 }
 
 beforeEach(() => {
@@ -184,6 +183,18 @@ beforeEach(() => {
   fake.verificationsSent = 0
   fake.pendingMerge = null
   fake.anonSignIns = 0
+})
+
+it('opens sign-in before the practitioner notice on first visit for a signed-out user', async () => {
+  localStorage.removeItem(NOTICE_KEY)
+  serve()
+  render(<App />)
+
+  const dialog = await initialSignInDialog()
+  expect(screen.queryByRole('dialog', { name: 'For homeopathy practitioners' })).not.toBeInTheDocument()
+
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+  expect(await screen.findByRole('dialog', { name: 'For homeopathy practitioners' })).toBeInTheDocument()
 })
 
 it('moves local chats into an anonymous session and merges guest chats on sign-in', async () => {
@@ -201,11 +212,7 @@ it('moves local chats into an anonymous session and merges guest chats on sign-i
   render(<App />)
 
   await waitFor(() => expect(fake.anonSignIns).toBe(1))
-  expect(await within(sidebar()).findByRole('button', { name: 'Saved before signing in' })).toBeInTheDocument()
-  expect(store.get('anon-1')?.get('local-1')?.title).toBe('Saved before signing in')
-
-  await openSignIn()
-  const dialog = screen.getByRole('dialog', { name: 'Sign in' })
+  const dialog = await initialSignInDialog()
   await userEvent.type(within(dialog).getByLabelText('Email'), 'alice@example.com')
   await userEvent.type(within(dialog).getByLabelText('Password'), 'secret123')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Sign in' }))
@@ -213,6 +220,7 @@ it('moves local chats into an anonymous session and merges guest chats on sign-i
   expect(await screen.findByRole('button', { name: 'alice@example.com' })).toBeInTheDocument()
   await waitFor(() => expect(requests).toContain('POST /api/account/merge'))
   expect(store.get('alice')?.get('local-1')?.title).toBe('Saved before signing in')
+  expect(await within(sidebar()).findByRole('button', { name: 'Saved before signing in' })).toBeInTheDocument()
   expect(await new LocalLibrary().list()).toEqual([])
 })
 
@@ -250,8 +258,7 @@ it('keeps chats on this device until a new account’s email is verified', async
   const { store } = serve({ chat: [() => answerStream('Kept answer.', [], 'Kept?')] })
   render(<App />)
 
-  await openSignIn()
-  const dialog = screen.getByRole('dialog', { name: 'Sign in' })
+  const dialog = await initialSignInDialog()
   await userEvent.click(within(dialog).getByRole('button', { name: 'Create an account' }))
   await userEvent.type(within(dialog).getByLabelText('Email'), 'alice@example.com')
   await userEvent.type(within(dialog).getByLabelText('Password'), 'secret123')
@@ -315,6 +322,8 @@ it('rates answers without Irrelevant sources and clears comment when rating flip
 it('allows anonymous guest sessions to rate answers through silent anonymous auth', async () => {
   const { feedback } = serve({ chat: [() => answerStream('Guest answer.', [], 'Guest?')] })
   render(<App />)
+  const dialog = await initialSignInDialog()
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
   await screen.findByRole('button', { name: 'Guest' })
   await userEvent.type(screen.getByRole('textbox', { name: 'Your question' }), 'Guest?{Enter}')
   await screen.findByText('Guest answer.')
@@ -373,8 +382,7 @@ it('does not leak an unsaved guest pending answer into a newly signed-in account
   const { requests } = serve()
   render(<App />)
 
-  await openSignIn()
-  const dialog = screen.getByRole('dialog', { name: 'Sign in' })
+  const dialog = await initialSignInDialog()
   await userEvent.type(within(dialog).getByLabelText('Email'), 'alice@example.com')
   await userEvent.type(within(dialog).getByLabelText('Password'), 'secret123')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Sign in' }))
@@ -421,8 +429,7 @@ it('explains a failed sign-in and offers a password reset', async () => {
   serve()
   render(<App />)
 
-  await openSignIn()
-  const dialog = screen.getByRole('dialog', { name: 'Sign in' })
+  const dialog = await initialSignInDialog()
   await userEvent.type(within(dialog).getByLabelText('Email'), 'alice@example.com')
   await userEvent.type(within(dialog).getByLabelText('Password'), 'wrong')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Sign in' }))
