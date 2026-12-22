@@ -86,6 +86,14 @@ function buildNotFoundHtml(): string {
 `
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+}
+
 function routeHtmlPlugin(): Plugin {
   return {
     name: 'homeoremedica-route-html',
@@ -96,19 +104,22 @@ function routeHtmlPlugin(): Plugin {
       const template = fs.readFileSync(indexPath, 'utf8')
 
       for (const meta of EXTRA_ROUTES) {
+        const title = escapeHtml(meta.title)
+        const description = escapeHtml(meta.description)
+        const heading = escapeHtml(meta.title.split(' · ')[0] ?? meta.title)
         const html = template
-          .replace(/<title>[^<]*<\/title>/, `<title>${meta.title}</title>`)
+          .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
           .replace(
             /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
-            `<meta name="description" content="${meta.description}" />`,
+            `<meta name="description" content="${description}" />`,
           )
           .replace(
             /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/,
-            `<meta property="og:title" content="${meta.title}" />`,
+            `<meta property="og:title" content="${title}" />`,
           )
           .replace(
             /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/,
-            `<meta property="og:description" content="${meta.description}" />`,
+            `<meta property="og:description" content="${description}" />`,
           )
           .replace(
             /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/,
@@ -120,7 +131,7 @@ function routeHtmlPlugin(): Plugin {
           )
           .replace(
             /<noscript>[\s\S]*?<\/noscript>/,
-            `<noscript><main style="max-width:42rem;margin:4rem auto;padding:0 1.5rem;line-height:1.6;"><h1>${meta.title}</h1><p>${meta.description}</p><p>Enable JavaScript to read the full ${meta.title.split(' · ')[0]} or <a href="/">return to HomeoRemedica</a> · <a href="mailto:rasagyavatsal16@gmail.com">Contact</a>.</p></main></noscript>`,
+            `<noscript><main style="max-width:42rem;margin:4rem auto;padding:0 1.5rem;line-height:1.6;"><h1>${title}</h1><p>${description}</p><p>Enable JavaScript to read the full ${heading} or <a href="/">return to HomeoRemedica</a> · <a href="mailto:rasagyavatsal16@gmail.com">Contact</a>.</p></main></noscript>`,
           )
 
         const outDir = path.join(distDir, meta.route)

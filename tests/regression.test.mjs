@@ -22,7 +22,7 @@ test('route HTML files exist with matching SEO metadata and noscript fallback', 
     },
     {
       file: 'billing/index.html',
-      title: 'Plans & Billing · HomeoRemedica',
+      title: 'Plans &amp; Billing · HomeoRemedica',
       canonical: 'https://homeoremedica.com/billing',
     },
     {

@@ -29,36 +29,13 @@ import {
   initFirebaseAuth,
 } from '@/lib/billing'
 import type { RoutePath } from '@/lib/router'
-import { clearPendingMergeToken, rememberPendingMergeToken } from '@/web/auth.ts'
+import { authErrorMessage, clearPendingMergeToken, rememberPendingMergeToken } from '@/web/auth.ts'
 
 function formatDate(iso: string | null): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
   return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
-function authErrorText(error: unknown): string {
-  const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : ''
-  switch (code) {
-    case 'auth/popup-closed-by-user':
-    case 'auth/cancelled-popup-request':
-      return ''
-    case 'auth/invalid-credential':
-    case 'auth/wrong-password':
-    case 'auth/user-not-found':
-      return 'The email or password is incorrect.'
-    case 'auth/invalid-email':
-      return 'Enter a valid email address.'
-    case 'auth/email-already-in-use':
-      return 'An account with this email already exists. Sign in instead.'
-    case 'auth/weak-password':
-      return 'Choose a password of at least 6 characters.'
-    case 'auth/too-many-requests':
-      return 'Too many attempts. Wait a moment and try again.'
-    default:
-      return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
-  }
 }
 
 const cardClass =
@@ -112,17 +89,18 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
     })
   }, [auth])
 
-  const loadStatus = useCallback(async (signedInUser: User) => {
+  const loadStatus = useCallback(async (signedInUser: User): Promise<{ ok: true; status: BillingStatus } | { ok: false; retryable: boolean }> => {
     setLoadingStatus(true)
     setError(null)
     try {
       const token = await freshIdToken(signedInUser)
       const next = await fetchBillingStatus(token)
       setStatus(next)
-      return next
+      return { ok: true, status: next }
     } catch (err: unknown) {
       setError(err instanceof ApiError ? err.message : 'Unable to load your subscription status.')
-      return null
+      const retryable = !(err instanceof ApiError && (err.status === 401 || err.status === 403 || err.status >= 500))
+      return { ok: false, retryable }
     } finally {
       setLoadingStatus(false)
     }
@@ -136,9 +114,13 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
     let cancelled = false
     let timer: number | undefined
     const run = async (attemptsLeft: number) => {
-      const loaded = await loadStatus(user)
+      const result = await loadStatus(user)
       if (cancelled || !returnedFromCheckout) return
-      if (loaded?.plan === 'pro') {
+      if (!result.ok) {
+        setNotice(null)
+        return
+      }
+      if (result.status.plan === 'pro') {
         setNotice('Your Pro subscription is active.')
         return
       }
@@ -189,7 +171,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
         }
       }
     } catch (err: unknown) {
-      const message = authErrorText(err)
+      const message = authErrorMessage(err)
       if (message) setError(message)
     } finally {
       setBusyAction(null)
@@ -226,7 +208,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
         }
       }
     } catch (err: unknown) {
-      const message = authErrorText(err)
+      const message = authErrorMessage(err)
       if (message) setError(message)
     } finally {
       setBusyAction(null)
@@ -241,7 +223,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
       await sendEmailVerification(user)
       setNotice(`Verification link sent to ${user.email}.`)
     } catch (err: unknown) {
-      setError(authErrorText(err) || 'Could not send verification email.')
+      setError(authErrorMessage(err) || 'Could not send verification email.')
     } finally {
       setBusyAction(null)
     }
@@ -260,10 +242,16 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
         setNotice('Your email address is not verified yet. Open the link in your inbox and try again.')
       }
     } catch (err: unknown) {
-      setError(authErrorText(err) || 'Could not refresh account status.')
+      setError(authErrorMessage(err) || 'Could not refresh account status.')
     } finally {
       setBusyAction(null)
     }
+  }
+
+  const handleSignOut = () => {
+    if (!auth) return
+    rememberPendingMergeToken(null)
+    void signOut(auth)
   }
 
   const handleUpgrade = async () => {
@@ -520,7 +508,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
                 <button
                   type="button"
                   disabled={busyAction !== null}
-                  onClick={() => void signOut(auth)}
+                  onClick={handleSignOut}
                   className={secondaryButtonClass}
                 >
                   Sign out
@@ -536,7 +524,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
                 </div>
                 <button
                   type="button"
-                  onClick={() => void signOut(auth)}
+                  onClick={handleSignOut}
                   className={secondaryButtonClass}
                 >
                   Sign out
