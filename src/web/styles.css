@@ -609,15 +609,6 @@
   font-size: var(--text-xs);
 }
 
-.hr-chat .account-plan-link {
-  margin-top: var(--space-2xs);
-  color: var(--color-accent-text);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
 .hr-chat .menu-item {
   display: flex;
   align-items: center;
@@ -1845,6 +1836,12 @@
 }
 
 /* ---- Theme change ------------------------------------------------------- */
+
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
+}
 
 ::view-transition-old(root),
 ::view-transition-new(root) {

@@ -46,14 +46,23 @@ function writeThemeToDom(choice: ThemeChoice, persist: boolean) {
   }
 }
 
-/** Apply `choice` immediately, crossfading with View Transitions where supported. */
+function swapThemeWithoutTransitions(update: () => void) {
+  const root = document.documentElement
+  root.dataset.themeSwitching = ''
+  update()
+  void root.offsetHeight
+  delete root.dataset.themeSwitching
+}
+
+/** Apply `choice` immediately, crossfading with View Transitions where supported and no modal dialog is open. */
 export function applyTheme(choice: ThemeChoice): void {
   const update = () => writeThemeToDom(choice, false)
   const still = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
-  if (typeof document.startViewTransition === 'function' && !still) {
+  const hasModal = typeof document !== 'undefined' && document.querySelector('dialog[open]') !== null
+  if (typeof document.startViewTransition === 'function' && !still && !hasModal) {
     document.startViewTransition(update).ready.catch(() => {})
   } else {
-    update()
+    swapThemeWithoutTransitions(update)
   }
   try {
     if (choice === 'system') localStorage.removeItem(THEME_STORAGE_KEY)

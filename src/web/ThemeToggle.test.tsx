@@ -1,7 +1,8 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { applyTheme } from '@/lib/theme'
 import { ThemeToggle } from './ThemeToggle.tsx'
 
 beforeEach(() => {
@@ -39,5 +40,22 @@ describe('theme toggle', () => {
     })
     expect(screen.getByRole('button', { name: 'Light theme' })).toBeInTheDocument()
     expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  it('skips view transitions when a modal dialog is open', () => {
+    const startViewTransition = vi.fn(() => ({ ready: Promise.resolve() }))
+    Object.defineProperty(document, 'startViewTransition', { value: startViewTransition, configurable: true })
+    const dialog = document.createElement('dialog')
+    dialog.setAttribute('open', '')
+    document.body.appendChild(dialog)
+    try {
+      applyTheme('dark')
+      expect(startViewTransition).not.toHaveBeenCalled()
+      expect(document.documentElement.dataset.theme).toBe('dark')
+      expect(document.documentElement.dataset.themeSwitching).toBeUndefined()
+    } finally {
+      dialog.remove()
+      delete (document as { startViewTransition?: unknown }).startViewTransition
+    }
   })
 })
