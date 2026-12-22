@@ -22,7 +22,7 @@ export function TermsPage({ onNavigate }: TermsPageProps) {
           <h1 className="font-brand text-[clamp(2.25rem,4.5vw,3.15rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--hr-text)]">
             Terms of Use
           </h1>
-          <p className="mt-2.5 text-[13px] text-[var(--hr-text-subtle)]">Effective 21 December 2026</p>
+          <p className="mt-2.5 text-[13px] text-[var(--hr-text-subtle)]">Effective 22 December 2026</p>
         </header>
 
         <div className="space-y-3 text-[15.5px] leading-[1.7] text-[var(--hr-text-muted)] [&_a]:text-[var(--hr-accent-text)] [&_a]:underline [&_a]:underline-offset-3 [&_h2]:mt-9 [&_h2]:font-brand [&_h2]:text-[1.4rem] [&_h2]:leading-[1.25] [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:text-[var(--hr-text)] [&_li+li]:mt-1.5 [&_strong]:font-semibold [&_strong]:text-[var(--hr-text)] [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:marker:text-[var(--hr-text-subtle)]">
@@ -69,9 +69,30 @@ export function TermsPage({ onNavigate }: TermsPageProps) {
             texts belong to Rasagya Vatsal. You may use the answers in your practice.
           </p>
 
+          <h2>Plans and billing</h2>
+          <p>
+            HomeoRemedica offers a Free plan (15 Fast questions and 2 Deep analyses per calendar
+            month) and a Pro monthly subscription at ₹1,000 per month (unlimited fair-use Fast
+            questions and 60 Deep analyses per billing period). Paid subscriptions are purchased and
+            managed on{' '}
+            <a href="/billing" onClick={handleLink('/billing')}>
+              homeoremedica.com/billing
+            </a>{' '}
+            through Dodo Payments, which acts as Merchant of Record and handles taxes, invoices and
+            payment processing.
+          </p>
+          <p>
+            Subscriptions renew automatically each billing period unless cancelled before renewal
+            through the billing portal. When you cancel, access continues until the end of the
+            current paid period. Deleting your account removes your saved chats and account data;
+            cancel any active subscription first in the billing portal so it does not renew. For
+            billing or refund questions, contact{' '}
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          </p>
+
           <h2>Availability</h2>
           <p>
-            The service is free and provided as is, without any guarantee that it will be available,
+            The service is provided as is, without any guarantee that it will be available,
             accurate or fit for a particular purpose. We may change, limit or end it at any time.
           </p>
 

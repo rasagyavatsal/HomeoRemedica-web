@@ -31,7 +31,7 @@ export function LandingPage() {
               />
             </a>
             <p className="text-[13px] text-[var(--hr-text-subtle)]">
-              Free · Optional sign-in · Zero ads
+              Free plan available · Zero ads
             </p>
           </div>
         </div>

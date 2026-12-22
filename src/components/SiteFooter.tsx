@@ -36,6 +36,9 @@ export function SiteFooter({ onNavigate }: SiteFooterProps) {
         </div>
 
         <nav aria-label="Footer links" className="flex flex-wrap items-center gap-5 text-[13px] font-medium">
+          <a href="/billing" onClick={handleLink('/billing')} className={linkClass}>
+            Billing
+          </a>
           <a href="/privacy" onClick={handleLink('/privacy')} className={linkClass}>
             Privacy Policy
           </a>

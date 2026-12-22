@@ -16,6 +16,12 @@ interface RouteMeta {
 
 const EXTRA_ROUTES: RouteMeta[] = [
   {
+    route: 'billing',
+    title: 'Plans & Billing · HomeoRemedica',
+    description: 'Manage your HomeoRemedica Free or Pro subscription.',
+    canonical: 'https://homeoremedica.com/billing',
+  },
+  {
     route: 'privacy',
     title: 'Privacy Policy · HomeoRemedica',
     description: 'Privacy Policy for HomeoRemedica.',

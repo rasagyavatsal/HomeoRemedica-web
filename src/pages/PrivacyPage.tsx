@@ -9,7 +9,7 @@ export function PrivacyPage() {
           <h1 className="font-brand text-[clamp(2.25rem,4.5vw,3.15rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--hr-text)]">
             Privacy Policy
           </h1>
-          <p className="mt-2.5 text-[13px] text-[var(--hr-text-subtle)]">Effective 21 December 2026</p>
+          <p className="mt-2.5 text-[13px] text-[var(--hr-text-subtle)]">Effective 22 December 2026</p>
         </header>
 
         <div className="space-y-3 text-[15.5px] leading-[1.7] text-[var(--hr-text-muted)] [&_a]:text-[var(--hr-accent-text)] [&_a]:underline [&_a]:underline-offset-3 [&_h2]:mt-9 [&_h2]:font-brand [&_h2]:text-[1.4rem] [&_h2]:leading-[1.25] [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:text-[var(--hr-text)] [&_h2:first-child]:mt-0 [&_li+li]:mt-1.5 [&_strong]:font-semibold [&_strong]:text-[var(--hr-text)] [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:marker:text-[var(--hr-text-subtle)]">
@@ -37,6 +37,11 @@ export function PrivacyPage() {
               your rating, the reasons you chose and any comment.
             </li>
             <li>
+              <strong>Billing.</strong> If you subscribe on our website, we store your subscription
+              status, Dodo Payments customer and subscription IDs, billing period dates, and monthly
+              Fast and Deep question counts. We never receive or store your card or UPI details.
+            </li>
+            <li>
               <strong>Technical.</strong> Your IP address, held briefly in memory to enforce rate
               limits and never saved.
             </li>
@@ -62,6 +67,10 @@ export function PrivacyPage() {
             <li>
               <strong>OpenRouter</strong> receives each question, recent conversation context, and
               retrieved historical notes to prepare the answer.
+            </li>
+            <li>
+              <strong>Dodo Payments</strong> processes web subscription payments, taxes, invoices
+              and billing portal sessions as Merchant of Record.
             </li>
           </ul>
           <p>These providers may process data outside India under their own terms.</p>

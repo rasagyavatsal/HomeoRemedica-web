@@ -21,6 +21,11 @@ test('route HTML files exist with matching SEO metadata and noscript fallback', 
       canonical: 'https://homeoremedica.com',
     },
     {
+      file: 'billing/index.html',
+      title: 'Plans & Billing · HomeoRemedica',
+      canonical: 'https://homeoremedica.com/billing',
+    },
+    {
       file: 'privacy/index.html',
       title: 'Privacy Policy · HomeoRemedica',
       canonical: 'https://homeoremedica.com/privacy',
@@ -158,7 +163,7 @@ test('all HTML entry points share Manrope even without JavaScript', () => {
   assert.match(css, /body\s*{[^}]*font-family:\s*'Manrope'/)
   const font = css.match(/url\('\/(fonts\/[^']+\.woff2)'\)/)?.[1]
   assert.ok(font && fs.existsSync(path.join(distDir, font)), 'Missing bundled Manrope font')
-  for (const page of ['index.html', 'privacy/index.html', 'terms/index.html', '404.html']) {
+  for (const page of ['index.html', 'billing/index.html', 'privacy/index.html', 'terms/index.html', '404.html']) {
     const html = readDist(page)
     assert.match(html, /<link rel="stylesheet" href="\/fonts\/manrope.css"/, page)
     assert.doesNotMatch(html, /font-family:\s*system-ui/, page)

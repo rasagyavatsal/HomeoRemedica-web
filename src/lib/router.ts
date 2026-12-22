@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export type RoutePath = '/' | '/privacy' | '/terms'
+export type RoutePath = '/' | '/billing' | '/privacy' | '/terms'
 
 export function normalizeRoute(pathname: string): RoutePath {
   const cleaned = pathname.replace(/\/+/g, '/').replace(/\/+$/, '') || '/'
+  if (cleaned === '/billing') return '/billing'
   if (cleaned === '/privacy') return '/privacy'
   if (cleaned === '/terms') return '/terms'
   return '/'
@@ -15,6 +16,11 @@ const ROUTE_META: Record<RoutePath, { title: string; description: string; canoni
     description:
       'A reference tool for homeopathy doctors and practitioners, built on classical materia medica and repertories.',
     canonical: 'https://homeoremedica.com',
+  },
+  '/billing': {
+    title: 'Plans & Billing · HomeoRemedica',
+    description: 'Manage your HomeoRemedica Free or Pro subscription.',
+    canonical: 'https://homeoremedica.com/billing',
   },
   '/privacy': {
     title: 'Privacy Policy · HomeoRemedica',
