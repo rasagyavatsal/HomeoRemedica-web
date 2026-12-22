@@ -104,7 +104,7 @@ function serve({ chat = [] as (() => Response)[], billingEnabled = false } = {})
         currentPeriodStart: null,
         currentPeriodEnd: null,
         usage: { fastUsed: 3, fastLimit: 15, deepUsed: 1, deepLimit: 2, periodEnd: '2027-01-01T00:00:00.000Z' },
-        priceLabel: '₹1,000 / month',
+        priceLabel: '₹999 / month',
         canManage: false,
       })
     }

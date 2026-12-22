@@ -294,7 +294,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
     }
   }
 
-  const priceLabel = status?.priceLabel || '₹1,000 / month'
+  const priceLabel = status?.priceLabel || '₹999 / month'
   const isPro = status?.plan === 'pro'
 
   const handleBack = (event: MouseEvent<HTMLAnchorElement>) => {

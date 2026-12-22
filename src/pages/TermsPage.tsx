@@ -72,7 +72,7 @@ export function TermsPage({ onNavigate }: TermsPageProps) {
           <h2>Plans and billing</h2>
           <p>
             HomeoRemedica offers a Free plan (15 Fast questions and 2 Deep analyses per calendar
-            month) and a Pro monthly subscription at ₹1,000 per month (unlimited fair-use Fast
+            month) and a Pro monthly subscription at ₹999 per month (unlimited fair-use Fast
             questions and 60 Deep analyses per billing period). Paid subscriptions are purchased and
             managed on{' '}
             <a href="/billing" onClick={handleLink('/billing')}>
