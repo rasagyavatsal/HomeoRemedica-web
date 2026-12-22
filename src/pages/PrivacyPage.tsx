@@ -56,7 +56,7 @@ export function PrivacyPage() {
           <h2>Who processes it</h2>
           <ul>
             <li>
-              <strong>Google Cloud and Firebase</strong> host the service and HomoeoLM-1 memory
+              <strong>Google Cloud and Firebase</strong> host the service and HomeoLM-1 memory
               model, sign you in and store accounts, chats and ratings.
             </li>
             <li>
