@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError, apiUrl, errorMessage, readEvents, streamChat } from './api.ts'
-import { chatResponse, citation, eventStream, json, sse } from './test/fakes.ts'
+import { chatResponse, eventStream, json, sse } from './test/fakes.ts'
 
 async function collect(chunks: string[]) {
   const events = []
@@ -32,7 +32,7 @@ describe('readEvents', () => {
   })
 
   it('joins multi-line data, skips comments and reads a final unterminated event', async () => {
-    expect(await collect([': keep-alive\n\ndata: one\ndata: two\n\nevent: last\ndata: x'])).toEqual([
+    expect(await collect([': keepalive\n\ndata: one\ndata: two\n\nevent: last\ndata: x'])).toEqual([
       { event: 'message', data: 'one\ntwo' },
       { event: 'last', data: 'x' },
     ])
@@ -40,22 +40,36 @@ describe('readEvents', () => {
 })
 
 describe('streamChat', () => {
-  it('reports sources and text, then resolves with the complete response', async () => {
-    const sources = [citation(1)]
-    const done = chatResponse('Answer [1].', sources)
+  it('reports progress, sources and text, sends auth header and mode, and resolves done', async () => {
+    const done = chatResponse('Answer.', [])
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(eventStream([sse('sources', sources), sse('text', { text: 'Answer ' }), sse('text', { text: '[1].' }), sse('done', done)])),
+      new Response(
+        eventStream([
+          sse('progress', { stage: 'Grounding query…' }),
+          ': keepalive\n\n',
+          sse('sources', []),
+          sse('text', { text: 'Answer' }),
+          sse('text', { text: '.' }),
+          sse('done', done),
+        ]),
+        { headers: { 'Content-Type': 'text/event-stream' } },
+      ),
     )
+    const onProgress = vi.fn()
     const onSources = vi.fn()
     const onText = vi.fn()
 
-    await expect(streamChat({ message: 'Q?', history: [] }, { onSources, onText })).resolves.toEqual(done)
+    await expect(
+      streamChat({ message: 'Q?', history: [], mode: 'deep' }, { onProgress, onSources, onText }, undefined, 'jwt-123'),
+    ).resolves.toEqual(done)
 
-    expect(onSources).toHaveBeenCalledWith(sources)
-    expect(onText.mock.calls).toEqual([['Answer '], ['[1].']])
+    expect(onProgress).toHaveBeenCalledWith('Grounding query…')
+    expect(onSources).toHaveBeenCalledWith([])
+    expect(onText.mock.calls).toEqual([['Answer'], ['.']])
     const [, init] = fetch.mock.calls[0]!
     expect(new Headers(init?.headers).get('Accept')).toBe('text/event-stream')
-    expect(JSON.parse(init?.body as string)).toEqual({ message: 'Q?', history: [] })
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer jwt-123')
+    expect(JSON.parse(init?.body as string)).toEqual({ message: 'Q?', history: [], mode: 'deep' })
   })
 
   it('rejects with the detail of an error event', async () => {
@@ -64,12 +78,14 @@ describe('streamChat', () => {
     await expect(streamChat({ message: 'Q?', history: [] })).rejects.toThrow('Provider down.')
   })
 
-  it('rejects with the detail of a failed request', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ detail: 'Too many questions.' }, 429))
+  it('rejects with the detail and code of a failed request', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      json({ detail: 'Monthly limit reached.', code: 'quota_exceeded' }, 402),
+    )
 
     const error = await streamChat({ message: 'Q?', history: [] }).catch((caught: unknown) => caught)
     expect(error).toBeInstanceOf(ApiError)
-    expect(error).toMatchObject({ message: 'Too many questions.', status: 429 })
+    expect(error).toMatchObject({ message: 'Monthly limit reached.', status: 402, code: 'quota_exceeded' })
   })
 
   it('rejects when the stream ends without an answer', async () => {

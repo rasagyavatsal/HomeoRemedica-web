@@ -18,11 +18,13 @@ test('remembers the chosen theme', async ({ page }) => {
 })
 
 test('works without accounts when the server has none', async ({ page }) => {
-  await page.route('**/api/config', (route) => route.fulfill({ json: { auth: null } }))
+  await page.route('**/api/config', (route) =>
+    route.fulfill({ json: { auth: null, minAndroidVersionCode: 0, billingEnabled: false } }),
+  )
   await openApp(page)
 
   await ask(page, 'jealous and suspicious')
-  await expect(replies(page).last()).toContainText('Kent describes')
+  await expect(replies(page).last()).toContainText("Kent's Repertory")
   await expect(page.getByRole('navigation', { name: 'Chats' }).getByRole('listitem')).toHaveText(['jealous and suspicious'])
   await page.getByRole('button', { name: 'Guest' }).click()
   await expect(page.getByRole('menu', { name: 'Account' }).getByRole('menuitem', { name: 'Sign in to sync chats' })).toBeHidden()
@@ -33,7 +35,7 @@ test('keeps chats in the browser when accounts cannot be reached', async ({ page
   await openApp(page)
 
   await ask(page, 'faint in a warm room')
-  await expect(replies(page).last()).toContainText('Kent describes')
+  await expect(replies(page).last()).toContainText("Kent's Repertory")
   await expect(page.getByRole('navigation', { name: 'Chats' }).getByRole('listitem')).toHaveText(['faint in a warm room'])
   await page.getByRole('button', { name: 'Guest' }).click()
   await expect(page.getByRole('menu', { name: 'Account' }).getByRole('menuitem', { name: 'Sign in to sync chats' })).toBeHidden()

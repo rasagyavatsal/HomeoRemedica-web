@@ -1,33 +1,34 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { LegalPage, legalPage } from './Legal.tsx'
+import { PrivacyPage } from '@/pages/PrivacyPage'
+import { TermsPage } from '@/pages/TermsPage'
+import { LegalLinks } from './Legal.tsx'
 
 describe('legal pages', () => {
-  it('are named by their paths', () => {
-    expect(legalPage('/privacy')).toBe('privacy')
-    expect(legalPage('/terms/')).toBe('terms')
-    expect(legalPage('/')).toBeNull()
-    expect(legalPage('/privacy/extra')).toBeNull()
+  it('renders inline LegalLinks to /terms and /privacy', () => {
+    render(<LegalLinks />)
+    expect(screen.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute('href', '/terms')
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
   })
 
-  it('show the privacy policy with a way back to the app', () => {
-    render(<LegalPage page="privacy" />)
+  it('shows the privacy policy with HomeoLM-1 and Dodo Payments billing disclosure', () => {
+    render(<PrivacyPage />)
     expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeInTheDocument()
     expect(screen.getByText(/operated by Rasagya Vatsal, Mandi, Himachal Pradesh/)).toBeInTheDocument()
+    expect(screen.getAllByText(/Dodo Payments/).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText(/HomeoLM-1/)).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'rasagyavatsal16@gmail.com' })[0]).toHaveAttribute(
       'href',
       'mailto:rasagyavatsal16@gmail.com',
     )
-    expect(screen.getByRole('link', { name: 'Back to HomeoRemedica' })).toHaveAttribute('href', '/')
-    expect(screen.queryByRole('navigation', { name: 'Legal' })).not.toBeInTheDocument()
-    expect(document.title).toBe('Privacy Policy · HomeoRemedica')
   })
 
-  it('show the terms of use and link to the privacy policy', () => {
-    render(<LegalPage page="terms" />)
+  it('shows the terms of use with billing terms and link to privacy policy', () => {
+    render(<TermsPage onNavigate={() => {}} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Terms of Use' })).toBeInTheDocument()
     expect(screen.getByText(/Courts in Mandi, Himachal Pradesh have exclusive jurisdiction/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
+    expect(screen.getByRole('link', { name: 'homeoremedica.com/billing' })).toHaveAttribute('href', '/billing')
   })
 })

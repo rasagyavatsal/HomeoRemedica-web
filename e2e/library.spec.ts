@@ -36,10 +36,10 @@ test('reopens the open chat after a reload', async ({ page }) => {
   await page.reload()
 
   await expect(page.getByRole('heading', { name: 'grief with sighing' })).toBeVisible()
-  await expect(replies(page).last()).toContainText('Kent describes the irritability of Nux vomica')
+  await expect(replies(page).last()).toContainText("Kent's Repertory lists irritability under Nux vomica")
 })
 
-test('keeps chats, newest first, after the tab is closed', async ({ page, context }) => {
+test('keeps chats, newest first, after a tab is closed', async ({ page, context }) => {
   await ask(page, 'first chat')
   await chats(page).getByRole('button', { name: 'New chat' }).click()
   await ask(page, 'second chat')
@@ -47,9 +47,10 @@ test('keeps chats, newest first, after the tab is closed', async ({ page, contex
 
   const reopened = await context.newPage()
   await openApp(reopened)
-  // A new tab starts with a new chat, and lists the saved ones.
-  await expect(reopened.getByRole('list', { name: 'Conversation' })).toBeHidden()
-  await expect(chats(reopened).getByRole('region', { name: 'Today' }).getByRole('listitem')).toHaveText(['second chat', 'first chat'])
+  await expect(chats(reopened).getByRole('region', { name: 'Today' }).getByRole('listitem')).toHaveText([
+    'second chat',
+    'first chat',
+  ])
 
   await chats(reopened).getByRole('button', { name: 'first chat', exact: true }).click()
   await expect(reopened.getByRole('heading', { name: 'first chat' })).toBeVisible()
@@ -84,17 +85,16 @@ test('groups chats by age and searches them', async ({ page }) => {
   await expect(chats(page)).toContainText('No chats match “calcarea”.')
 })
 
-test('deletes a chat after confirmation', async ({ page }) => {
+test('deletes a chat and restores it with Undo', async ({ page }) => {
   await seed(page, { 'Nux vomica': 0, Bryonia: 0 })
 
   await chats(page).getByRole('button', { name: 'Delete “Bryonia”' }).click()
-  await chats(page).getByRole('button', { name: 'Cancel' }).click()
+  await expect(chats(page).getByRole('listitem')).toHaveText(['Nux vomica'])
+  await page.getByRole('button', { name: 'Undo' }).click()
   await expect(chats(page).getByRole('listitem')).toHaveText(['Nux vomica', 'Bryonia'])
 
   await chats(page).getByRole('button', { name: 'Delete “Bryonia”' }).click()
-  await chats(page).getByRole('button', { name: 'Delete', exact: true }).click()
-  await expect(chats(page).getByRole('listitem')).toHaveText(['Nux vomica'])
-
+  await page.getByRole('button', { name: 'Dismiss' }).click()
   await page.reload()
   await expect(chats(page).getByRole('listitem')).toHaveText(['Nux vomica'])
 })

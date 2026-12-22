@@ -87,7 +87,7 @@ test('opens a saved chat on another device', async ({ page, request, browser }) 
   await signIn(otherPage, user)
   await chatList(otherPage).getByRole('button', { name: 'weeps when telling symptoms', exact: true }).click()
   await expect(otherPage.getByRole('heading', { name: 'weeps when telling symptoms' })).toBeVisible()
-  await expect(otherPage.getByRole('list', { name: 'Conversation' })).toContainText('Kent describes the irritability')
+  await expect(otherPage.getByRole('list', { name: 'Conversation' })).toContainText("Kent's Repertory lists irritability")
   await other.close()
 })
 

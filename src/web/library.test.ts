@@ -1,9 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Conversation } from './conversation.ts'
-import { LocalLibrary, MAX_LOCAL_CHATS, openChat } from './library.ts'
+import {
+  AccountLibrary,
+  LocalLibrary,
+  MAX_LOCAL_CHATS,
+  UnverifiedLibrary,
+  answerMode,
+  openChat,
+  pendingAnswer,
+} from './library.ts'
 import { groupByAge } from './Sidebar.tsx'
-import { citation } from './test/fakes.ts'
+import { json } from './test/fakes.ts'
 
 function conversation(id: string, updatedAt: number): Conversation {
   return {
@@ -12,11 +20,11 @@ function conversation(id: string, updatedAt: number): Conversation {
     updatedAt,
     messages: [
       { id: 0, role: 'user', content: 'Q?' },
-      { id: 1, role: 'assistant', content: 'A [1].', sources: [citation(1)] },
+      { id: 1, role: 'assistant', content: 'A.' },
     ],
     history: [
       { role: 'user', content: 'Q?' },
-      { role: 'assistant', content: 'A [1].' },
+      { role: 'assistant', content: 'A.' },
     ],
   }
 }
@@ -76,11 +84,108 @@ describe('LocalLibrary', () => {
   })
 })
 
-it('remembers the chat a tab has open', () => {
+describe('AccountLibrary', () => {
+  it('stays empty without a session and starts one on write', async () => {
+    let signedIn = false
+    const ensureSession = vi.fn(async () => {
+      signedIn = true
+    })
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ id: 'a', title: 'Chat a', updatedAt: 10 }))
+    const remote = new AccountLibrary(async () => 'tok', { hasSession: () => signedIn, ensureSession })
+
+    expect(await remote.list()).toEqual([])
+    expect(await remote.open('a')).toBeNull()
+    expect(await remote.ratings('a')).toEqual({})
+    expect(fetch).not.toHaveBeenCalled()
+
+    await remote.save(conversation('a', 10))
+    expect(ensureSession).toHaveBeenCalledOnce()
+    expect(fetch).toHaveBeenCalledOnce()
+  })
+
+  it('preserves updatedAt and stopped status when opening a saved chat', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      json({
+        updatedAt: 99,
+        messages: [
+          { id: 0, role: 'user', content: 'Slow?' },
+          { id: 1, role: 'assistant', content: 'Part', status: 'stopped' },
+        ],
+        history: [],
+      }),
+    )
+    const remote = new AccountLibrary(async () => 'tok')
+    const opened = await remote.open('s1')
+    expect(opened?.updatedAt).toBe(99)
+    expect(opened?.messages[1]?.status).toBe('stopped')
+  })
+})
+
+describe('UnverifiedLibrary', () => {
+  it('merges local and remote reads while saving new chats locally', async () => {
+    const local = new LocalLibrary()
+    await local.save(conversation('local-1', 20))
+    const remote = new LocalLibrary({
+      ...localStorage,
+      length: 0,
+      clear() {},
+      getItem: () => null,
+      key: () => null,
+      removeItem() {},
+      setItem() {},
+    })
+    vi.spyOn(remote, 'list').mockResolvedValue([{ id: 'guest-1', title: 'Guest chat', updatedAt: 10 }])
+    vi.spyOn(remote, 'open').mockResolvedValue(conversation('guest-1', 10))
+    const unverified = new UnverifiedLibrary(local, remote)
+
+    expect((await unverified.list()).map((c) => c.id)).toEqual(['local-1', 'guest-1'])
+    expect((await unverified.open('guest-1'))?.id).toBe('guest-1')
+
+    const saved = vi.spyOn(remote, 'save')
+    await unverified.save(conversation('local-2', 30))
+    expect(saved).not.toHaveBeenCalled()
+    expect((await local.list()).map((c) => c.id)).toContain('local-2')
+  })
+})
+
+it('remembers the chat open in localStorage', () => {
   openChat.set('abc')
   expect(openChat.get()).toBe('abc')
+  expect(localStorage.getItem('homeoremedica.openChat')).toBe('abc')
   openChat.set(null)
   expect(openChat.get()).toBeNull()
+})
+
+it('saves pending answers and turns interrupted streaming snapshots into retryable errors', () => {
+  pendingAnswer.save({
+    id: 'p1',
+    title: 'Pending?',
+    updatedAt: 0,
+    messages: [
+      { id: 0, role: 'user', content: 'Pending?' },
+      { id: 1, role: 'assistant', content: '', status: 'streaming', progress: 'Grounding…' },
+    ],
+    history: [],
+  })
+  const restored = pendingAnswer.get()
+  expect(restored?.messages[1]).toMatchObject({
+    status: 'error',
+    retryable: true,
+    error: expect.stringMatching(/stopped before it finished/),
+  })
+  pendingAnswer.clear('other')
+  expect(pendingAnswer.get()).not.toBeNull()
+  pendingAnswer.clear('p1')
+  expect(pendingAnswer.get()).toBeNull()
+})
+
+it('remembers the selected answer mode', () => {
+  expect(answerMode.get()).toBe('fast')
+  answerMode.set('deep')
+  expect(answerMode.get()).toBe('deep')
+  answerMode.set('fast')
+  expect(answerMode.get()).toBe('fast')
+  expect(localStorage.getItem('homeoremedica.mode')).toBeNull()
 })
 
 it('groups chats by age', () => {

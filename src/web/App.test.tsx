@@ -4,18 +4,24 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App.tsx'
 import { greetingsAt } from './greetings.ts'
+import { pendingAnswer } from './library.ts'
 import { NOTICE_KEY } from './PractitionerNotice.tsx'
-import { answerStream, citation, json, pending } from './test/fakes.ts'
+import { answerStream, json, pending } from './test/fakes.ts'
 
 type Route = (init: RequestInit | undefined) => Response | Promise<Response>
 
 /** Answer requests by path; `/api/chat` takes one handler per question, in order. */
 function serve({ chat = [] as Route[] }: { chat?: Route[] } = {}) {
   const asked: unknown[] = []
+  let warmups = 0
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const path = String(input)
-    if (path === '/api/books') return json({ books: [{ bookId: 'boericke_mm', title: 'Boericke, Materia Medica', author: null }] })
-    if (path === '/api/config') return json({ auth: null })
+    if (path === '/api/warmup') {
+      warmups++
+      return json({ status: 'ok', warmed: true })
+    }
+    if (path === '/api/books') return json({ books: [] })
+    if (path === '/api/config') return json({ auth: null, minAndroidVersionCode: 0, billingEnabled: false })
     if (path === '/api/chat') {
       asked.push(JSON.parse(init?.body as string))
       const next = chat.shift()
@@ -24,7 +30,7 @@ function serve({ chat = [] as Route[] }: { chat?: Route[] } = {}) {
     }
     return json({ detail: 'Not Found' }, 404)
   })
-  return asked
+  return { asked, warmups: () => warmups }
 }
 
 async function ask(question: string) {
@@ -39,70 +45,43 @@ beforeEach(() => {
 })
 
 describe('asking', () => {
-  it('streams an answer and opens the source a citation points to', async () => {
-    const sources = [citation(1), citation(2, { remedyName: 'Pulsatilla', text: 'Weeping, mild, changeable.' })]
-    serve({ chat: [() => answerStream('Pulsatilla is mild and weepy [2].', sources)] })
-    render(<App />)
-
-    await ask('What is Pulsatilla like?')
-
-    expect(screen.getByRole('heading', { name: 'What is Pulsatilla like?' })).toBeInTheDocument()
-    // Only the cited source is counted.
-    const references = await screen.findByRole('button', { name: '1 reference' })
-    expect(screen.queryByRole('region', { name: 'Pulsatilla' })).not.toBeInTheDocument()
-    // Citations become buttons once the Markdown renderer has loaded.
-    await userEvent.click(await screen.findByRole('button', { name: 'Source 2' }))
-
-    // Only the clicked passage is shown.
-    const panel = screen.getByRole('region', { name: 'Pulsatilla' })
-    expect(within(panel).getByText('Weeping, mild, changeable.')).toBeInTheDocument()
-    expect(within(panel).queryByText(sources[0].text)).not.toBeInTheDocument()
-
-    await userEvent.keyboard('{Escape}')
-    expect(screen.queryByRole('region', { name: 'Pulsatilla' })).not.toBeInTheDocument()
-
-    // The row lists the references, and one opens its passage, with a way back to the list.
-    await userEvent.click(references)
-    expect(references).toHaveAttribute('aria-pressed', 'true')
-    const list = within(screen.getByRole('region', { name: 'References' })).getByRole('list', { name: 'References' })
-    expect(within(list).getAllByRole('button')).toHaveLength(1)
-    await userEvent.click(within(list).getByRole('button', { name: /Pulsatilla/ }))
-    expect(screen.getByRole('region', { name: 'Pulsatilla' })).toBeInTheDocument()
-    // Focus follows each switch, back to the reference it left.
-    expect(screen.getByRole('button', { name: 'All references' })).toHaveFocus()
-    await userEvent.click(screen.getByRole('button', { name: 'All references' }))
-    expect(screen.getByRole('region', { name: 'References' })).toBeInTheDocument()
-    expect(within(screen.getByRole('list', { name: 'References' })).getByRole('button', { name: /Pulsatilla/ })).toHaveFocus()
-
-    // The row closes the list again.
-    await userEvent.click(references)
-    expect(screen.queryByRole('region', { name: 'References' })).not.toBeInTheDocument()
-  })
-
-  it('sends the history the server returned with the last answer', async () => {
-    const asked = serve({
-      chat: [() => answerStream('First answer.', [citation(1)], 'First?'), () => answerStream('Second answer.', [citation(1)])],
+  it('warms up on open, shows HomeoLM-1 subtitle, streams answers, and sends Fast/Deep mode', async () => {
+    const { asked, warmups } = serve({
+      chat: [
+        () => answerStream('Fast answer about Pulsatilla.', [], 'First?'),
+        () => answerStream('Deep answer.', []),
+      ],
     })
     render(<App />)
 
+    await waitFor(() => expect(warmups()).toBeGreaterThanOrEqual(1))
+    expect(screen.getByText('HomeoLM-1')).toBeInTheDocument()
+
     await ask('First?')
-    await screen.findByText('First answer.')
+    expect(await screen.findByText('Fast answer about Pulsatilla.')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Deep' }))
+    expect(screen.getByRole('radio', { name: 'Deep' })).toHaveAttribute('aria-checked', 'true')
+    expect(localStorage.getItem('homeoremedica.mode')).toBe('deep')
+
     await ask('Second?')
-    await screen.findByText('Second answer.')
+    expect(await screen.findByText('Deep answer.')).toBeInTheDocument()
 
     expect(asked).toEqual([
       { message: 'First?', history: [] },
       {
         message: 'Second?',
+        mode: 'deep',
         history: [
           { role: 'user', content: 'First?' },
-          { role: 'assistant', content: 'First answer.' },
+          { role: 'assistant', content: 'Fast answer about Pulsatilla.' },
         ],
       },
     ])
   })
 
   it('greets an empty chat for the time of day', () => {
+    serve()
     render(<App />)
 
     const hour = new Date().getHours()
@@ -111,7 +90,7 @@ describe('asking', () => {
 
   it('shows a failure and asks again on request', async () => {
     serve({
-      chat: [() => json({ detail: 'Too many questions in a short time.' }, 429), () => answerStream('Recovered.', [citation(1)])],
+      chat: [() => json({ detail: 'Too many questions in a short time.' }, 429), () => answerStream('Recovered.')],
     })
     render(<App />)
 
@@ -124,16 +103,17 @@ describe('asking', () => {
     expect(screen.getAllByRole('heading', { name: 'Hello?' })).toHaveLength(1)
   })
 
-  it('stops an answer in progress', async () => {
+  it('stops an answer in progress and saves stopped state', async () => {
     serve({ chat: [(init) => pending(init?.signal)] })
     render(<App />)
 
     await ask('Slow?')
-    expect(await screen.findByText('Searching the books…')).toBeInTheDocument()
+    expect(await screen.findByText('Thinking…')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Stop answering' }))
 
     expect(screen.getByText('Stopped.')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Send question' })).toBeDisabled())
+    expect(within(screen.getByRole('navigation', { name: 'Chats' })).getByRole('button', { name: 'Slow?' })).toBeInTheDocument()
   })
 })
 
@@ -144,11 +124,8 @@ describe('compacting', () => {
       { role: 'assistant' as const, content: 'Second answer.' },
     ]
     const summary = 'The user first asked about Nux vomica.'
-    const asked = serve({
-      chat: [
-        () => answerStream('Second answer.', [citation(1)], 'Second?', kept, summary),
-        () => answerStream('Third answer.', [citation(1)], 'Third?'),
-      ],
+    const { asked } = serve({
+      chat: [() => answerStream('Second answer.', [], 'Second?', kept, summary), () => answerStream('Third answer.')],
     })
     render(<App />)
 
@@ -162,53 +139,69 @@ describe('compacting', () => {
 })
 
 describe('saved chats', () => {
-  it('lists an answered chat, reopens it after a reload and starts new ones', async () => {
-    serve({ chat: [() => answerStream('Keynotes [1].', [citation(1)])] })
+  it('lists an answered chat, preserves draft across switches, reopens after reload', async () => {
+    serve({ chat: [() => answerStream('Keynotes.')] })
     const { unmount } = render(<App />)
 
     await ask('Pulsatilla keynotes?')
-    await screen.findByText(/Keynotes/)
+    await screen.findByText('Keynotes.')
     const chats = screen.getByRole('navigation', { name: 'Chats' })
     expect(within(chats).getByRole('button', { name: 'Pulsatilla keynotes?' })).toHaveAttribute('aria-current', 'page')
 
+    // Reload before starting a new chat so openChat restores the conversation.
     unmount()
     render(<App />)
     expect(await screen.findByRole('heading', { name: 'Pulsatilla keynotes?' })).toBeInTheDocument()
-    expect(screen.getByText(/Keynotes/)).toBeInTheDocument()
+    expect(screen.getByText('Keynotes.')).toBeInTheDocument()
 
+    // Draft survives switching to New chat and back.
     const sidebar = screen.getByRole('navigation', { name: 'Chats' })
+    await userEvent.type(screen.getByRole('textbox', { name: 'Your question' }), 'Draft note')
     await userEvent.click(within(sidebar).getByRole('button', { name: 'New chat' }))
+    expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveValue('Draft note')
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
+
+    // Reopen and verify the brand name starts a new chat too.
     await userEvent.click(within(sidebar).getByRole('button', { name: 'Pulsatilla keynotes?' }))
     expect(await screen.findByRole('heading', { name: 'Pulsatilla keynotes?' })).toBeInTheDocument()
-
-    // The name starts a new chat too.
     await userEvent.click(within(sidebar).getByRole('button', { name: 'HomeoRemedica' }))
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
   })
 
-  it('deletes a chat after confirmation', async () => {
-    serve({ chat: [() => answerStream('Answer.', [citation(1)])] })
+  it('deletes a chat immediately and restores it with Undo', async () => {
+    serve({ chat: [() => answerStream('Answer.')] })
     render(<App />)
     await ask('Delete me?')
     await screen.findByText('Answer.')
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete “Delete me?”' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
-
+    expect(await screen.findByText('Chat deleted')).toBeInTheDocument()
     expect(await screen.findByText('Your chats will appear here.')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
     expect(localStorage.getItem('homeoremedica.library.v1')).toBe('[]')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByRole('heading', { name: 'Delete me?' })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Chats' })).getByRole('button', { name: 'Delete me?' })).toBeInTheDocument()
   })
 
-  it('saves a stopped answer', async () => {
-    serve({ chat: [(init) => pending(init?.signal)] })
+  it('recovers an interrupted pending answer as a retryable error on reload', async () => {
+    localStorage.setItem('homeoremedica.openChat', 'pending-chat')
+    pendingAnswer.save({
+      id: 'pending-chat',
+      title: 'Interrupted?',
+      updatedAt: 50,
+      messages: [
+        { id: 0, role: 'user', content: 'Interrupted?' },
+        { id: 1, role: 'assistant', content: '', status: 'streaming', progress: 'Grounding query…' },
+      ],
+      history: [],
+    })
+    serve({ chat: [() => answerStream('Recovered after reload.')] })
     render(<App />)
 
-    await ask('Slow?')
-    await userEvent.click(screen.getByRole('button', { name: 'Stop answering' }))
-
-    const chats = screen.getByRole('navigation', { name: 'Chats' })
-    expect(within(chats).getByRole('button', { name: 'Slow?' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Interrupted?' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('stopped before it finished')
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Recovered after reload.')).toBeInTheDocument()
   })
 })

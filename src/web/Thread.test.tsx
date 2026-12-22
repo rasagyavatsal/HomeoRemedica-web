@@ -2,27 +2,18 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { Citation } from './contracts.ts'
 import { Thread } from './Thread.tsx'
 
 const noop = () => {}
 
 function renderQuestion(content: string) {
-  render(
-    <Thread
-      messages={[{ id: 1, role: 'user', content }]}
-      openSources={undefined}
-      onSources={noop}
-      onRetry={noop}
-    />,
-  )
+  render(<Thread messages={[{ id: 1, role: 'user', content }]} onRetry={noop} />)
 }
 
 afterEach(() => vi.restoreAllMocks())
 
 describe('question', () => {
-  it('folds a question too long for six lines and opens it on a click', async () => {
-    // jsdom lays nothing out, so the fold is made to hide part of the question.
+  it('folds a question too long for eight lines and opens it on a click', async () => {
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(400)
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(120)
     renderQuestion('A long case.')
@@ -44,32 +35,91 @@ describe('question', () => {
   })
 })
 
-describe('reply in progress', () => {
-  const passage: Citation = {
-    id: 'v1/kent_lectures/chk_1',
-    bookId: 'kent_lectures',
-    bookTitle: "Kent's Lectures",
-    author: 'James Tyler Kent',
-    remedyName: 'PULSATILLA',
-    sectionTitle: 'MIND',
-    passageIndexes: [1],
-    text: 'Weeps.',
-  }
+describe('reply states', () => {
+  it('shows server progress stage or Thinking… fallback while streaming', () => {
+    const { rerender } = render(
+      <Thread messages={[{ id: 1, role: 'assistant', content: '', status: 'streaming' }]} onRetry={noop} />,
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('Thinking…')
 
-  it.each([
-    [undefined, 'Searching the books…'],
-    [[passage], 'Reading the passages…'],
-    [[], 'Writing a reply…'],
-  ])('says what it is doing with sources %j', (sources, progress) => {
+    rerender(
+      <Thread
+        messages={[{ id: 1, role: 'assistant', content: '', status: 'streaming', progress: 'Narrowing differential…' }]}
+        onRetry={noop}
+      />,
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('Narrowing differential…')
+  })
+
+  it('renders GFM tables and Copy/Report actions without citation buttons', async () => {
     render(
       <Thread
-        messages={[{ id: 1, role: 'assistant', content: '', status: 'streaming', ...(sources && { sources }) }]}
-        openSources={undefined}
-        onSources={noop}
+        messages={[
+          { id: 0, role: 'user', content: 'Compare Bryonia and Rhus tox' },
+          {
+            id: 1,
+            role: 'assistant',
+            content: '| Remedy | Aggravation |\n| --- | --- |\n| Bryonia | Motion [1] |\n| Rhus tox | Rest |',
+          },
+        ]}
         onRetry={noop}
       />,
     )
 
-    expect(screen.getByRole('status')).toHaveTextContent(progress)
+    expect(await screen.findByRole('table')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Remedy' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Source 1' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copy answer' })).toBeInTheDocument()
+    const report = screen.getByRole('link', { name: 'Report answer' })
+    expect(report.getAttribute('href')).toContain('mailto:vatsalrasagya1@gmail.com?')
+  })
+
+  it('shows stopped placeholders with and without partial content', () => {
+    const { rerender } = render(
+      <Thread messages={[{ id: 1, role: 'assistant', content: '', status: 'stopped' }]} onRetry={noop} />,
+    )
+    expect(screen.getByText('Stopped.')).toBeInTheDocument()
+
+    rerender(
+      <Thread
+        messages={[
+          { id: 0, role: 'user', content: 'Q?' },
+          { id: 1, role: 'assistant', content: 'Partial answer.', status: 'stopped' },
+        ]}
+        onRetry={noop}
+      />,
+    )
+    expect(screen.getByText('Stopped before the answer finished.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copy answer' })).toBeInTheDocument()
+  })
+
+  it('hides Try again for non-retryable errors and shows View plans / Sign in', () => {
+    const onOpenBilling = vi.fn()
+    const onSignIn = vi.fn()
+    const { rerender } = render(
+      <Thread
+        messages={[
+          { id: 0, role: 'user', content: 'Q?' },
+          { id: 1, role: 'assistant', content: '', status: 'error', error: 'Quota exceeded.', retryable: false, errorStatus: 402 },
+        ]}
+        onRetry={noop}
+        onOpenBilling={onOpenBilling}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View plans' })).toHaveAttribute('href', '/billing')
+
+    rerender(
+      <Thread
+        messages={[
+          { id: 0, role: 'user', content: 'Q?' },
+          { id: 1, role: 'assistant', content: '', status: 'error', error: 'Please sign in.', retryable: false, errorStatus: 401 },
+        ]}
+        onRetry={noop}
+        onSignIn={onSignIn}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   })
 })

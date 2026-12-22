@@ -2,7 +2,7 @@ import type { ChatTurn, Citation, WebChatResponse } from '../contracts.ts'
 
 export function citation(number: number, overrides: Partial<Citation> = {}): Citation {
   return {
-    id: `v1/boericke_mm/${number}`,
+    id: `homeolm-1/boericke_mm/${number}`,
     bookId: 'boericke_mm',
     bookTitle: 'Boericke, Homoeopathic Materia Medica',
     author: 'William Boericke',
@@ -16,7 +16,7 @@ export function citation(number: number, overrides: Partial<Citation> = {}): Cit
 
 export function chatResponse(
   answer: string,
-  sources: Citation[],
+  sources: Citation[] = [],
   question = 'Question?',
   history: ChatTurn[] = [
     { role: 'user', content: question },
@@ -24,7 +24,14 @@ export function chatResponse(
   ],
   summary?: string,
 ): WebChatResponse {
-  return { answer, sources, corpusVersion: 'v1', model: 'test-model', history, ...(summary !== undefined && { summary }) }
+  return {
+    answer,
+    sources,
+    corpusVersion: 'homeolm-1',
+    model: 'test-model',
+    history,
+    ...(summary !== undefined && { summary }),
+  }
 }
 
 /** A server-sent event stream; each string is sent as its own chunk. */
@@ -43,10 +50,18 @@ export function sse(event: string, data: unknown): string {
 }
 
 /** A streamed answer, as `/api/chat` sends it; `history` defaults to just this exchange. */
-export function answerStream(answer: string, sources: Citation[], question?: string, history?: ChatTurn[], summary?: string): Response {
+export function answerStream(
+  answer: string,
+  sources: Citation[] = [],
+  question?: string,
+  history?: ChatTurn[],
+  summary?: string,
+  stages: string[] = ['Grounding query…'],
+): Response {
   const pieces = answer.match(/.{1,12}/gs) ?? []
   return new Response(
     eventStream([
+      ...stages.map((stage) => sse('progress', { stage })),
       sse('sources', sources),
       ...pieces.map((text) => sse('text', { text })),
       sse('done', chatResponse(answer, sources, question, history, summary)),

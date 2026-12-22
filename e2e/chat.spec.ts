@@ -5,23 +5,20 @@ test.beforeEach(async ({ page }) => {
   await openApp(page)
 })
 
-test('streams an answer and opens a cited passage', async ({ page }) => {
+test('streams a HomeoLM-1 answer in Fast and Deep modes with report and copy actions', async ({ page }) => {
   await ask(page, 'irritable and chilly')
 
   const reply = replies(page).last()
-  await expect(reply).toContainText('Kent describes the irritability of Nux vomica')
-  // Only the cited passages are listed.
-  await reply.getByRole('button', { name: '2 references' }).click()
-  await expect(page.getByRole('region', { name: 'References' }).getByRole('listitem')).toHaveText([/NUX VOMICA/, /BRYONIA/])
-  await page.getByRole('button', { name: 'Close references' }).click()
+  await expect(reply).toContainText("Kent's Repertory lists irritability under Nux vomica")
+  await expect(reply.getByRole('button', { name: 'Copy answer' })).toBeVisible()
+  await expect(reply.getByRole('link', { name: 'Report answer' })).toHaveAttribute(
+    'href',
+    /^mailto:vatsalrasagya1@gmail\.com\?/,
+  )
 
-  await reply.getByRole('button', { name: 'Source 1' }).click()
-  const panel = page.getByRole('region', { name: 'NUX VOMICA' })
-  await expect(panel).toContainText('oversensitive to noise')
-  await expect(panel).toContainText('Kent, Lectures on Homoeopathic Materia Medica')
-
-  await page.getByRole('button', { name: 'Close source' }).click()
-  await expect(panel).toBeHidden()
+  await page.getByRole('radio', { name: 'Deep' }).click()
+  await ask(page, 'worse from motion')
+  await expect(replies(page).last()).toContainText('(deep review)')
 })
 
 test('sends on Enter and adds a line on Shift+Enter', async ({ page }) => {
@@ -40,11 +37,11 @@ test('sends on Enter and adds a line on Shift+Enter', async ({ page }) => {
 test('stops an answer while it is written', async ({ page }) => {
   await ask(page, `${SLOW} restless at night`, { wait: false })
   const reply = replies(page).last()
-  await expect(reply).toContainText('Kent describes')
+  await expect(reply).toContainText("Kent's Repertory")
 
   await page.getByRole('button', { name: 'Stop answering' }).click()
   await expect(reply).toContainText('Stopped before the answer finished.')
-  await expect(reply).not.toContainText('Kent goes on at length. '.repeat(40))
+  await expect(reply).not.toContainText("Kent's Repertory goes on at length. ".repeat(40))
   await expect(page.getByRole('button', { name: 'Send question' })).toBeVisible()
 })
 
@@ -54,7 +51,7 @@ test('asks a failed question again', async ({ page }) => {
   await expect(reply.getByRole('alert')).toContainText('The request took too long. Please try again.')
 
   await reply.getByRole('button', { name: 'Try again' }).click()
-  await expect(replies(page).last()).toContainText('Kent describes the irritability of Nux vomica')
+  await expect(replies(page).last()).toContainText("Kent's Repertory lists irritability under Nux vomica")
   await expect(page.getByRole('alert')).toBeHidden()
 })
 
@@ -66,12 +63,10 @@ test('sends the conversation so far with a follow-up', async ({ page }) => {
 })
 
 test('sends the summary of a nearly full chat with the question after it', async ({ page }) => {
-  // Two long exchanges fill most of the context; the padding is one word, so it streams quickly.
   const first = unique('craves open air').padEnd(3_000, '.')
   const second = unique('and at night?').padEnd(3_000, '.')
   await ask(page, first)
   await ask(page, second)
-  // The server condenses the chat while it answers this.
   await ask(page, 'and in the morning?')
 
   const sent = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/chat')

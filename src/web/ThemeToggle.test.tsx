@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -7,28 +7,37 @@ import { ThemeToggle } from './ThemeToggle.tsx'
 beforeEach(() => {
   localStorage.clear()
   delete document.documentElement.dataset.theme
+  document.documentElement.classList.remove('dark')
 })
 
 describe('theme toggle', () => {
-  it('steps through system, light and dark, and remembers the choice', async () => {
+  it('steps through system, light and dark, syncs .dark class, and remembers the choice', async () => {
     render(<ThemeToggle />)
     const root = document.documentElement
 
     await userEvent.click(screen.getByRole('button', { name: 'System theme' }))
     expect(root.dataset.theme).toBe('light')
+    expect(root.classList.contains('dark')).toBe(false)
     expect(localStorage.getItem('homeoremedica.theme')).toBe('light')
 
     await userEvent.click(screen.getByRole('button', { name: 'Light theme' }))
     expect(root.dataset.theme).toBe('dark')
+    expect(root.classList.contains('dark')).toBe(true)
 
     await userEvent.click(screen.getByRole('button', { name: 'Dark theme' }))
     expect(root.dataset.theme).toBeUndefined()
     expect(localStorage.getItem('homeoremedica.theme')).toBeNull()
   })
 
-  it('starts from the saved theme', () => {
+  it('starts from the saved theme and syncs storage events across tabs', () => {
     localStorage.setItem('homeoremedica.theme', 'dark')
     render(<ThemeToggle />)
     expect(screen.getByRole('button', { name: 'Dark theme' })).toBeInTheDocument()
+
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'homeoremedica.theme', newValue: 'light' }))
+    })
+    expect(screen.getByRole('button', { name: 'Light theme' })).toBeInTheDocument()
+    expect(document.documentElement.dataset.theme).toBe('light')
   })
 })

@@ -61,39 +61,16 @@ test('firebase.json rewrites point to generated HTML files in dist/', () => {
   }
 })
 
-test('built bundle does not request missing demo videos when none exist in public/media', () => {
-  const hasMp4 = fs.existsSync(path.join(rootDir, 'public', 'media', 'demo.mp4'))
-  const hasWebm = fs.existsSync(path.join(rootDir, 'public', 'media', 'demo.webm'))
-  const assetsDir = path.join(distDir, 'assets')
-  const jsFiles = fs.readdirSync(assetsDir).filter((f) => f.endsWith('.js'))
-  assert.ok(jsFiles.length > 0, 'Expected at least one JS bundle in dist/assets')
-  const bundle = jsFiles.map((f) => fs.readFileSync(path.join(assetsDir, f), 'utf8')).join('\n')
-
-  if (!hasMp4) {
-    assert.doesNotMatch(bundle, /\/media\/demo\.mp4/, 'Bundle should not request missing /media/demo.mp4')
-  }
-  if (!hasWebm) {
-    assert.doesNotMatch(bundle, /\/media\/demo\.webm/, 'Bundle should not request missing /media/demo.webm')
-  }
-})
-
-test('AndroidShowcase keeps hidden video out of keyboard Tab order and screen readers until ready', () => {
-  const src = fs.readFileSync(path.join(rootDir, 'src', 'components', 'AndroidShowcase.tsx'), 'utf8')
-  assert.match(src, /hidden=\{!videoReady\}/)
-  assert.match(src, /tabIndex=\{videoReady \? undefined : -1\}/)
-  assert.match(src, /aria-hidden=\{!videoReady\}/)
-})
-
 test('interactive controls retain explicit focus-visible outlines and forced-colors borders', () => {
   const headerSrc = fs.readFileSync(path.join(rootDir, 'src', 'components', 'SiteHeader.tsx'), 'utf8')
-  const landingSrc = fs.readFileSync(path.join(rootDir, 'src', 'pages', 'LandingPage.tsx'), 'utf8')
   const footerSrc = fs.readFileSync(path.join(rootDir, 'src', 'components', 'SiteFooter.tsx'), 'utf8')
+  const chatCss = fs.readFileSync(path.join(rootDir, 'src', 'web', 'styles.css'), 'utf8')
 
-  for (const src of [headerSrc, landingSrc, footerSrc]) {
-    assert.match(src, /focus-visible:outline-2/)
-  }
+  assert.match(headerSrc, /focus-visible:outline-2/)
+  assert.match(footerSrc, /focus-visible:outline-2/)
   assert.match(headerSrc, /forced-colors:border-\[ButtonText\]/)
-  assert.match(landingSrc, /forced-colors:border-\[ButtonText\]/)
+  assert.match(chatCss, /:focus-visible/)
+  assert.match(chatCss, /forced-colors:\s*active/)
 })
 
 test('Liquid Glass UI and @ui-sdk dependencies are completely removed', () => {
@@ -121,7 +98,9 @@ test('light-mode subtle text meets WCAG AA 4.5:1 contrast and print styles force
   const canvasMatch = css.match(/:root\s*\{[\s\S]*?--hr-canvas:\s*#([0-9a-f]{6})/i)
   assert.ok(subtleMatch && canvasMatch, 'Expected --hr-text-subtle and --hr-canvas hex tokens in :root')
   const lum = (hex) => {
-    const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    const [r, g, b] = [0, 2, 4]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
   }
   const l1 = lum(canvasMatch[1])
@@ -168,4 +147,12 @@ test('all HTML entry points share Manrope even without JavaScript', () => {
     assert.match(html, /<link rel="stylesheet" href="\/fonts\/manrope.css"/, page)
     assert.doesNotMatch(html, /font-family:\s*system-ui/, page)
   }
+})
+
+test('chat app keeps HomeoLM-1 parity: no legacy SourcesPanel, uses vatsalrasagya1@gmail.com for reports', () => {
+  assert.equal(fs.existsSync(path.join(rootDir, 'src', 'web', 'SourcesPanel.tsx')), false)
+  const answerSrc = fs.readFileSync(path.join(rootDir, 'src', 'web', 'Answer.tsx'), 'utf8')
+  assert.match(answerSrc, /vatsalrasagya1@gmail\.com/)
+  const feedbackSrc = fs.readFileSync(path.join(rootDir, 'src', 'web', 'AnswerFeedback.tsx'), 'utf8')
+  assert.doesNotMatch(feedbackSrc, /key:\s*'irrelevant_sources'/)
 })
