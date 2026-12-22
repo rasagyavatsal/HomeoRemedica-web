@@ -13,6 +13,7 @@ describe('apiUrl', () => {
   afterEach(() => vi.unstubAllEnvs())
 
   it('calls the API on this page’s origin when the build names none', () => {
+    vi.stubEnv('VITE_API_ORIGIN', '')
     expect(apiUrl('/api/chat')).toBe('/api/chat')
   })
 
