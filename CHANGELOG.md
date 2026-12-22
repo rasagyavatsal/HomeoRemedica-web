@@ -7,6 +7,13 @@
 * **corpus:** rename the source dataset to `dataset/corpus.json` and consolidate each release into
   one `corpus.sqlite` database with book-filtered retrieval.
 
+## [11.6.0](https://github.com/rasagyavatsal/homeoremedica-web/compare/v11.5.0...v11.6.0) (2026-12-22)
+
+
+### Features
+
+* warm up on signed-in composer focus instead of page load ([d8c9d5d](https://github.com/rasagyavatsal/homeoremedica-web/commit/d8c9d5d29bd69632027f234c505d021e8948d34e))
+
 ## [11.5.0](https://github.com/rasagyavatsal/homeoremedica-web/compare/v11.4.0...v11.5.0) (2026-12-22)
 
 
