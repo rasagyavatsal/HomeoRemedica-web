@@ -1,6 +1,6 @@
 name: Deploy
 
-# Builds and deploys the marketing and legal site (`dist/`) to Firebase Hosting.
+# Builds and deploys the web app (`dist/`) to Firebase Hosting, calling the API at `api_origin`.
 # Release Please calls it for prod, Deploy dev for dev. Run it by hand to redeploy prod.
 on:
   workflow_call:
@@ -14,6 +14,9 @@ on:
       service_account:
         type: string
         required: true
+      api_origin:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       project:
@@ -25,6 +28,9 @@ on:
       service_account:
         type: string
         default: github-deployer@homeoremedica.iam.gserviceaccount.com
+      api_origin:
+        type: string
+        default: https://homeoremedica-619837289655.asia-south1.run.app
 
 permissions:
   contents: read
@@ -36,14 +42,29 @@ jobs:
     concurrency:
       group: deploy-${{ inputs.project }}
       cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: homeoremedica-web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: homeoremedica-web
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: rasagyavatsal/homeoremedica-server
+          ref: ${{ github.ref_name }}
+          path: homeoremedica-server
+      - name: Check the API contracts match homeoremedica-server's
+        run: diff -u ../homeoremedica-server/src/contracts.ts src/web/contracts.ts
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: homeoremedica-web/package-lock.json
       - run: npm ci
       - run: npm run check
+        env:
+          VITE_API_ORIGIN: ${{ inputs.api_origin }}
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           workload_identity_provider: ${{ inputs.workload_identity_provider }}
