@@ -1,6 +1,6 @@
 {
   "projects": {
-    "prod": "homeoremedica",
-    "dev": "homeoremedica-dev-1"
+    "prod": "homoeolm",
+    "dev": "homoeolm-dev"
   }
 }

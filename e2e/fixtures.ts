@@ -20,7 +20,7 @@ export const test = base.extend<{ client: string }>({
   ],
   // Past the practitioner notice, which blocks the page until it is acknowledged.
   context: async ({ context }, use) => {
-    await context.addInitScript(() => localStorage.setItem('homeoremedica.practitioner-notice', 'seen'))
+    await context.addInitScript(() => localStorage.setItem('homoeolm.practitioner-notice', 'seen'))
     await use(context)
   },
 })

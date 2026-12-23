@@ -87,7 +87,6 @@ function serve({ chat = [] as (() => Response)[], billingEnabled = false } = {})
     if (path === '/api/config') {
       return json({
         auth: { apiKey: 'key', authDomain: 'x.firebaseapp.com', projectId: 'x' },
-        minAndroidVersionCode: 0,
         billingEnabled,
       })
     }
@@ -191,10 +190,10 @@ it('opens sign-in before the practitioner notice on first visit for a signed-out
   render(<App />)
 
   const dialog = await initialSignInDialog()
-  expect(screen.queryByRole('dialog', { name: 'For homeopathy practitioners' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('dialog', { name: 'For homoeopathy practitioners' })).not.toBeInTheDocument()
 
   await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
-  expect(await screen.findByRole('dialog', { name: 'For homeopathy practitioners' })).toBeInTheDocument()
+  expect(await screen.findByRole('dialog', { name: 'For homoeopathy practitioners' })).toBeInTheDocument()
 })
 
 it('moves local chats into an anonymous session and merges guest chats on sign-in', async () => {
@@ -308,7 +307,7 @@ it('rates answers without Irrelevant sources and clears comment when rating flip
     }),
   )
 
-  // Flipping to thumbs-up drops both reasons and comment (matching Android Feedback.kt).
+  // Flipping to thumbs-up drops both reasons and comment.
   await userEvent.click(within(answer).getByRole('button', { name: 'Helpful' }))
   await waitFor(() =>
     expect([...feedback.values()][0]).toMatchObject({
@@ -365,9 +364,9 @@ it('signs out to a fresh chat', async () => {
 })
 
 it('does not leak an unsaved guest pending answer into a newly signed-in account', async () => {
-  localStorage.setItem('homeoremedica.openChat', 'guest-pending')
+  localStorage.setItem('homoeolm.openChat', 'guest-pending')
   localStorage.setItem(
-    'homeoremedica.pending.v1',
+    'homoeolm.pending.v1',
     JSON.stringify({
       id: 'guest-pending',
       title: 'Unsaved guest question',
@@ -389,8 +388,8 @@ it('does not leak an unsaved guest pending answer into a newly signed-in account
 
   expect(await screen.findByRole('button', { name: 'alice@example.com' })).toBeInTheDocument()
   expect(requests).not.toContain('GET /api/chats/guest-pending')
-  expect(localStorage.getItem('homeoremedica.openChat')).toBeNull()
-  expect(localStorage.getItem('homeoremedica.pending.v1')).toBeNull()
+  expect(localStorage.getItem('homoeolm.openChat')).toBeNull()
+  expect(localStorage.getItem('homoeolm.pending.v1')).toBeNull()
 })
 
 it('deletes the account after confirmation with subscription warning', async () => {
@@ -409,16 +408,13 @@ it('deletes the account after confirmation with subscription warning', async () 
   expect(requests).toContain('DELETE /api/account')
 })
 
-it('links Android app, legal pages, and shows version in the account menu', async () => {
+it('links legal pages and shows version in the account menu', async () => {
   fake.account = ALICE
   serve()
   render(<App />)
 
   await userEvent.click(await screen.findByRole('button', { name: 'alice@example.com' }))
-  expect(screen.getByRole('menuitem', { name: 'Get the Android app' })).toHaveAttribute(
-    'href',
-    expect.stringContaining('play.google.com'),
-  )
+  expect(screen.queryByRole('menuitem', { name: 'Get the Android app' })).not.toBeInTheDocument()
   expect(screen.getByRole('menuitem', { name: 'Terms of Use' })).toHaveAttribute('href', '/terms')
   expect(screen.getByRole('menuitem', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
   expect(within(screen.getByRole('menu')).getByText(`v${version}`)).toBeInTheDocument()
@@ -444,7 +440,7 @@ it('keeps chats on this device when the server has no accounts', async () => {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const path = String(input)
     if (path === '/api/warmup') return json({ status: 'ok', warmed: false })
-    if (path === '/api/config') return json({ auth: null, minAndroidVersionCode: 0, billingEnabled: false })
+    if (path === '/api/config') return json({ auth: null, billingEnabled: false })
     return json({ books: [] })
   })
   render(<App />)

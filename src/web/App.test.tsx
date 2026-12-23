@@ -21,7 +21,7 @@ function serve({ chat = [] as Route[] }: { chat?: Route[] } = {}) {
       return json({ status: 'ok', warmed: true })
     }
     if (path === '/api/books') return json({ books: [] })
-    if (path === '/api/config') return json({ auth: null, minAndroidVersionCode: 0, billingEnabled: false })
+    if (path === '/api/config') return json({ auth: null, billingEnabled: false })
     if (path === '/api/chat') {
       asked.push(JSON.parse(init?.body as string))
       const next = chat.shift()
@@ -45,7 +45,7 @@ beforeEach(() => {
 })
 
 describe('asking', () => {
-  it('warms up on composer focus, shows HomeoLM-1 subtitle, streams answers, and sends Fast/Deep mode', async () => {
+  it('warms up on composer focus, shows HomoeoLM-1 subtitle, streams answers, and sends Fast/Deep mode', async () => {
     const { asked, warmups } = serve({
       chat: [
         () => answerStream('Fast answer about Pulsatilla.', [], 'First?'),
@@ -54,7 +54,7 @@ describe('asking', () => {
     })
     render(<App />)
 
-    expect(screen.getByText('HomeoLM-1')).toBeInTheDocument()
+    expect(screen.getByText('HomoeoLM-1')).toBeInTheDocument()
     expect(await screen.findByText('Your chats will appear here.')).toBeInTheDocument()
     expect(warmups()).toBe(0)
 
@@ -68,7 +68,7 @@ describe('asking', () => {
 
     await userEvent.click(screen.getByRole('radio', { name: 'Deep' }))
     expect(screen.getByRole('radio', { name: 'Deep' })).toHaveAttribute('aria-checked', 'true')
-    expect(localStorage.getItem('homeoremedica.mode')).toBe('deep')
+    expect(localStorage.getItem('homoeolm.mode')).toBe('deep')
 
     await ask('Second?')
     expect(await screen.findByText('Deep answer.')).toBeInTheDocument()
@@ -170,7 +170,7 @@ describe('saved chats', () => {
     // Reopen and verify the brand name starts a new chat too.
     await userEvent.click(within(sidebar).getByRole('button', { name: 'Pulsatilla keynotes?' }))
     expect(await screen.findByRole('heading', { name: 'Pulsatilla keynotes?' })).toBeInTheDocument()
-    await userEvent.click(within(sidebar).getByRole('button', { name: 'HomeoRemedica' }))
+    await userEvent.click(within(sidebar).getByRole('button', { name: 'HomoeoLM' }))
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
   })
 
@@ -183,7 +183,7 @@ describe('saved chats', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete “Delete me?”' }))
     expect(await screen.findByText('Chat deleted')).toBeInTheDocument()
     expect(await screen.findByText('Your chats will appear here.')).toBeInTheDocument()
-    expect(localStorage.getItem('homeoremedica.library.v1')).toBe('[]')
+    expect(localStorage.getItem('homoeolm.library.v1')).toBe('[]')
 
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(await screen.findByRole('heading', { name: 'Delete me?' })).toBeInTheDocument()
@@ -191,7 +191,7 @@ describe('saved chats', () => {
   })
 
   it('recovers an interrupted pending answer as a retryable error on reload', async () => {
-    localStorage.setItem('homeoremedica.openChat', 'pending-chat')
+    localStorage.setItem('homoeolm.openChat', 'pending-chat')
     pendingAnswer.save({
       id: 'pending-chat',
       title: 'Interrupted?',

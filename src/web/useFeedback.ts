@@ -41,7 +41,7 @@ function feedbackFor(messages: readonly Message[], messageId: number, ratings: A
 }
 
 function rated(ratings: AnswerRatings, rating: Rating | null): AnswerRatings {
-  // Reasons explain a thumbs-down; comments explain the rating that was given. Match Android's Feedback.kt.
+  // Reasons explain a thumbs-down; comments explain the rating that was given.
   return {
     ...ratings,
     answer: rating,

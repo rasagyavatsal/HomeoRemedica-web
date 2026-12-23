@@ -16,22 +16,22 @@ export function SiteFooter({ onNavigate }: SiteFooterProps) {
   }
 
   const linkClass =
-    'rounded-sm text-[var(--hr-text)] no-underline underline-offset-3 hover:underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]'
+    'rounded-sm text-[var(--hlm-text)] no-underline underline-offset-3 hover:underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hlm-accent)]'
 
   return (
-    <footer className="border-t border-[var(--hr-border)] bg-[var(--hr-surface)] py-7">
+    <footer className="border-t border-[var(--hlm-border)] bg-[var(--hlm-surface)] py-7">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-5 px-5 md:px-8">
         <div>
           <a
             href="/"
             onClick={handleLink('/')}
-            className="inline-flex items-center gap-2.5 rounded-lg no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
+            className="inline-flex items-center gap-2.5 rounded-lg no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hlm-accent)]"
           >
             <BrandMark />
             <BrandWordmark />
           </a>
-          <p className="mt-1.5 text-[13px] text-[var(--hr-text-muted)]">
-            AI reference tool for homeopathy practitioners.
+          <p className="mt-1.5 text-[13px] text-[var(--hlm-text-muted)]">
+            AI reference tool for homoeopathy practitioners.
           </p>
         </div>
 

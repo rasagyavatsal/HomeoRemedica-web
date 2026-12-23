@@ -17,7 +17,7 @@ import type { AnswerNote } from './useFeedback.ts'
 // The server's limit.
 const MAX_COMMENT_CHARS = 1_000
 
-// HomeoLM-1 returns no passage citations, so omit `irrelevant_sources` to match Android.
+// HomoeoLM-1 returns no passage citations, so omit `irrelevant_sources`.
 const REASONS: { key: FeedbackReason; label: string }[] = [
   { key: 'wrong_remedy', label: 'Wrong remedy' },
   { key: 'missing_information', label: 'Missing information' },

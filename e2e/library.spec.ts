@@ -23,7 +23,7 @@ async function seed(page: Page, titles: Record<string, number>) {
     ],
     history: [],
   }))
-  await page.evaluate((value) => localStorage.setItem('homeoremedica.library.v1', value), JSON.stringify(stored))
+  await page.evaluate((value) => localStorage.setItem('homoeolm.library.v1', value), JSON.stringify(stored))
   await page.reload()
 }
 

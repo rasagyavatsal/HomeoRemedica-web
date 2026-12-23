@@ -27,7 +27,7 @@ export function SiteHeader({ onNavigate, theme, onToggleTheme }: SiteHeaderProps
       <a
         href="/"
         onClick={handleHome}
-        className="inline-flex min-w-0 max-w-full items-center gap-2.5 rounded-lg no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
+        className="inline-flex min-w-0 max-w-full items-center gap-2.5 rounded-lg no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hlm-accent)]"
       >
         <BrandMark />
         <BrandWordmark />
@@ -38,7 +38,7 @@ export function SiteHeader({ onNavigate, theme, onToggleTheme }: SiteHeaderProps
         aria-label={themeLabel}
         title={themeLabel}
         onClick={onToggleTheme}
-        className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-[var(--hr-border)] bg-[var(--hr-surface-raised)] text-[var(--hr-text)] transition-colors hover:border-[var(--hr-border-strong)] hover:bg-[var(--hr-surface-sunken)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)] forced-colors:border-[ButtonText] [&_svg]:size-4.5"
+        className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-[var(--hlm-border)] bg-[var(--hlm-surface-raised)] text-[var(--hlm-text)] transition-colors hover:border-[var(--hlm-border-strong)] hover:bg-[var(--hlm-surface-sunken)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hlm-accent)] forced-colors:border-[ButtonText] [&_svg]:size-4.5"
       >
         <HugeiconsIcon icon={dark ? Sun03Icon : Moon02Icon} />
       </button>

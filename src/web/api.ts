@@ -1,11 +1,11 @@
-/** Browser client for the HomeoRemedica API. */
+/** Browser client for the HomoeoLM API. */
 
 import type { ChatMode, ChatTurn, Citation, WebChatResponse } from './contracts.ts'
 
 export const FALLBACK_DETAIL = 'Something went wrong. Please try again.'
 export const INTERRUPTED_DETAIL = 'The answer stopped before it finished. Please try again.'
 
-const DEFAULT_PROD_API_ORIGIN = 'https://homeoremedica-619837289655.asia-south1.run.app'
+const DEFAULT_PROD_API_ORIGIN = 'https://homoeolm-585171312532.asia-south1.run.app'
 
 /** An error whose message is written for the reader. */
 export class ShownError extends Error {
@@ -74,7 +74,7 @@ export async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T
 }
 
-/** Best-effort wakeup for the scale-to-zero HomeoLM-1 Memory Model instance. */
+/** Best-effort wakeup for the scale-to-zero HomoeoLM-1 Memory Model instance. */
 export async function warmup(token?: string | null): Promise<void> {
   try {
     await fetch(apiUrl('/api/warmup'), {
@@ -98,9 +98,9 @@ export interface ChatQuestion {
 }
 
 export interface StreamHandlers {
-  /** Receives each stage label while HomeoLM-1 retrieves and prepares the answer. */
+  /** Receives each stage label while HomoeoLM-1 retrieves and prepares the answer. */
   onProgress?: (stage: string) => void
-  /** Receives the citation list (empty for HomeoLM-1) before any answer text. */
+  /** Receives the citation list (empty for HomoeoLM-1) before any answer text. */
   onSources?: (sources: Citation[]) => void
   /** Receives each piece of the answer as it is generated. */
   onText?: (text: string) => void

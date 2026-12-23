@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Dialog } from './Dialog.tsx'
 import { LegalLinks } from './Legal.tsx'
 
-export const NOTICE_KEY = 'homeoremedica.practitioner-notice'
+export const NOTICE_KEY = 'homoeolm.practitioner-notice'
 
 function acknowledged(): boolean {
   try {
@@ -28,9 +28,9 @@ export function PractitionerNotice() {
   }
 
   return (
-    <Dialog title="For homeopathy practitioners" onClose={acknowledge}>
+    <Dialog title="For homoeopathy practitioners" onClose={acknowledge}>
       <p>
-        HomeoRemedica is a reference tool for qualified homeopathy doctors. It is not intended for patients or
+        HomoeoLM is a reference tool for qualified homoeopathy doctors. It is not intended for patients or
         self-treatment.
       </p>
       <p>
@@ -38,7 +38,7 @@ export function PractitionerNotice() {
         identifies them. Describe symptoms and cases in general terms.
       </p>
       <p>
-        By using HomeoRemedica, you agree to the <LegalLinks />.
+        By using HomoeoLM, you agree to the <LegalLinks />.
       </p>
       <div className="dialog-actions">
         <button type="button" className="button button-primary" onClick={acknowledge} data-autofocus>

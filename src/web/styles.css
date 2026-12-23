@@ -1037,7 +1037,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Fold long questions to 8 lines (matches Android FOLDED_LINES = 8). */
+/* Fold long questions to 8 lines. */
 .hr-chat .question-bubble:not([data-open]) .question-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;

@@ -21,16 +21,16 @@ on:
     inputs:
       project:
         type: string
-        default: homeoremedica
+        default: homoeolm
       workload_identity_provider:
         type: string
-        default: projects/619837289655/locations/global/workloadIdentityPools/github/providers/github
+        default: projects/585171312532/locations/global/workloadIdentityPools/github/providers/github
       service_account:
         type: string
-        default: github-deployer@homeoremedica.iam.gserviceaccount.com
+        default: github-deployer@homoeolm.iam.gserviceaccount.com
       api_origin:
         type: string
-        default: https://homeoremedica-619837289655.asia-south1.run.app
+        default: https://homoeolm-585171312532.asia-south1.run.app
 
 permissions:
   contents: read
@@ -44,23 +44,23 @@ jobs:
       cancel-in-progress: false
     defaults:
       run:
-        working-directory: homeoremedica-web
+        working-directory: homoeolm-web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: homeoremedica-web
+          path: homoeolm-web
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: rasagyavatsal/homeoremedica-server
+          repository: rasagyavatsal/homoeolm-server
           ref: ${{ github.ref_name }}
-          path: homeoremedica-server
-      - name: Check the API contracts match homeoremedica-server's
-        run: diff -u ../homeoremedica-server/src/contracts.ts src/web/contracts.ts
+          path: homoeolm-server
+      - name: Check the API contracts match homoeolm-server's
+        run: diff -u ../homoeolm-server/src/contracts.ts src/web/contracts.ts
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: homeoremedica-web/package-lock.json
+          cache-dependency-path: homoeolm-web/package-lock.json
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test
