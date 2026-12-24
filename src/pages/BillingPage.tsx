@@ -39,13 +39,13 @@ function formatDate(iso: string | null): string {
 }
 
 const cardClass =
-  'rounded-2xl border border-[var(--hlm-border)] bg-[var(--hlm-surface-raised)] p-6 md:p-7'
+  'rounded-2xl border border-[var(--hr-border)] bg-[var(--hr-surface-raised)] p-6 md:p-7'
 const primaryButtonClass =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] bg-[var(--hlm-accent)] px-5 py-2.5 text-[14.5px] font-semibold text-[var(--hlm-text-on-accent)] transition-colors hover:bg-[var(--hlm-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hlm-accent)] forced-colors:border forced-colors:border-[ButtonText]'
+  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] bg-[var(--hr-accent)] px-5 py-2.5 text-[14.5px] font-semibold text-[var(--hr-text-on-accent)] transition-colors hover:bg-[var(--hr-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)] forced-colors:border forced-colors:border-[ButtonText]'
 const secondaryButtonClass =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-[var(--hlm-border-strong)] bg-[var(--hlm-surface)] px-5 py-2.5 text-[14.5px] font-medium text-[var(--hlm-text)] transition-colors hover:bg-[var(--hlm-surface-sunken)] disabled:cursor-not-allowed disabled:opacity-60 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hlm-accent)] forced-colors:border forced-colors:border-[ButtonText]'
+  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-[var(--hr-border-strong)] bg-[var(--hr-surface)] px-5 py-2.5 text-[14.5px] font-medium text-[var(--hr-text)] transition-colors hover:bg-[var(--hr-surface-sunken)] disabled:cursor-not-allowed disabled:opacity-60 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)] forced-colors:border forced-colors:border-[ButtonText]'
 const inputClass =
-  'w-full rounded-[10px] border border-[var(--hlm-border-strong)] bg-[var(--hlm-surface)] px-3.5 py-2.5 text-[15px] text-[var(--hlm-text)] placeholder:text-[var(--hlm-text-subtle)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hlm-accent)]'
+  'w-full rounded-[10px] border border-[var(--hr-border-strong)] bg-[var(--hr-surface)] px-3.5 py-2.5 text-[15px] text-[var(--hr-text)] placeholder:text-[var(--hr-text-subtle)] outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]'
 
 export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => void } = {}) {
   const [loadingConfig, setLoadingConfig] = useState(true)
@@ -304,17 +304,17 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
           <a
             href="/"
             onClick={handleBack}
-            className="inline-flex items-center gap-1.5 rounded-sm text-[14px] font-medium text-[var(--hlm-accent-text)] no-underline underline-offset-3 hover:underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hlm-accent)]"
+            className="inline-flex items-center gap-1.5 rounded-sm text-[14px] font-medium text-[var(--hr-accent-text)] no-underline underline-offset-3 hover:underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
           >
             ← Back to chat
           </a>
-          <h1 className="font-brand text-[clamp(2.1rem,4vw,3rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--hlm-text)]">
+          <h1 className="font-brand text-[clamp(2.1rem,4vw,3rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--hr-text)]">
             Plans &amp; billing
           </h1>
-          <p className="max-w-[40rem] text-[16px] leading-[1.6] text-[var(--hlm-text-muted)]">
-            Sign in with your HomoeoLM account to manage your plan. Your subscription syncs
-            automatically wherever you sign in. Payments are processed by Dodo Payments as Merchant
-            of Record.
+          <p className="max-w-[40rem] text-[16px] leading-[1.6] text-[var(--hr-text-muted)]">
+            Sign in with the same account you use in the HomeoRemedica Android app. Your plan syncs
+            automatically across devices. Payments are processed by Dodo Payments as Merchant of
+            Record.
           </p>
         </header>
 
@@ -330,7 +330,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
         {notice && (
           <div
             role="status"
-            className="rounded-xl border border-[var(--hlm-accent-border)] bg-[var(--hlm-accent-soft)] px-4 py-3 text-[14.5px] text-[var(--hlm-accent-text)]"
+            className="rounded-xl border border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)] px-4 py-3 text-[14.5px] text-[var(--hr-accent-text)]"
           >
             {notice}
           </div>
@@ -339,13 +339,13 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
         <section aria-label="Plans" className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <div className={cardClass}>
             <div className="flex items-baseline justify-between gap-2">
-              <h2 className="font-brand text-xl font-semibold text-[var(--hlm-text)]">Free</h2>
-              <span className="text-[15px] font-semibold text-[var(--hlm-text-muted)]">₹0</span>
+              <h2 className="font-brand text-xl font-semibold text-[var(--hr-text)]">Free</h2>
+              <span className="text-[15px] font-semibold text-[var(--hr-text-muted)]">₹0</span>
             </div>
-            <p className="mt-2 text-[14.5px] leading-[1.55] text-[var(--hlm-text-muted)]">
-              Try HomoeoLM on real clinical questions each month.
+            <p className="mt-2 text-[14.5px] leading-[1.55] text-[var(--hr-text-muted)]">
+              Try HomeoRemedica on real clinical questions each month.
             </p>
-            <ul className="mt-5 list-disc space-y-2 pl-5 text-[14.5px] text-[var(--hlm-text-muted)] marker:text-[var(--hlm-text-subtle)]">
+            <ul className="mt-5 list-disc space-y-2 pl-5 text-[14.5px] text-[var(--hr-text-muted)] marker:text-[var(--hr-text-subtle)]">
               <li>15 Fast questions per month</li>
               <li>2 Deep multi-book analyses per month</li>
               <li>Synced chat history across devices</li>
@@ -353,18 +353,18 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
           </div>
 
           <div
-            className={`${cardClass} border-[var(--hlm-accent-border)] bg-[var(--hlm-accent-soft)]/50`}
+            className={`${cardClass} border-[var(--hr-accent-border)] bg-[var(--hr-accent-soft)]/50`}
           >
             <div className="flex items-baseline justify-between gap-2">
-              <h2 className="font-brand text-xl font-semibold text-[var(--hlm-text)]">Pro</h2>
-              <span className="text-[15px] font-semibold text-[var(--hlm-accent-text)]">
+              <h2 className="font-brand text-xl font-semibold text-[var(--hr-text)]">Pro</h2>
+              <span className="text-[15px] font-semibold text-[var(--hr-accent-text)]">
                 {priceLabel}
               </span>
             </div>
-            <p className="mt-2 text-[14.5px] leading-[1.55] text-[var(--hlm-text-muted)]">
+            <p className="mt-2 text-[14.5px] leading-[1.55] text-[var(--hr-text-muted)]">
               Built for everyday practice across all five classical homoeopathic texts.
             </p>
-            <ul className="mt-5 list-disc space-y-2 pl-5 text-[14.5px] text-[var(--hlm-text-muted)] marker:text-[var(--hlm-accent-text)]">
+            <ul className="mt-5 list-disc space-y-2 pl-5 text-[14.5px] text-[var(--hr-text-muted)] marker:text-[var(--hr-accent-text)]">
               <li>Unlimited Fast questions (fair-use)</li>
               <li>60 Deep multi-book analyses per billing cycle</li>
               <li>Cancel anytime; access continues through the paid period</li>
@@ -374,13 +374,13 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
 
         <section aria-label="Your account" className={cardClass}>
           {loadingConfig ? (
-            <p className="text-[15px] text-[var(--hlm-text-muted)]">Loading account settings…</p>
+            <p className="text-[15px] text-[var(--hr-text-muted)]">Loading account settings…</p>
           ) : !auth ? (
-            <p className="text-[15px] text-[var(--hlm-text-muted)]">
+            <p className="text-[15px] text-[var(--hr-text-muted)]">
               Billing sign-in is not configured yet. Contact{' '}
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="text-[var(--hlm-accent-text)] underline underline-offset-3"
+                className="text-[var(--hr-accent-text)] underline underline-offset-3"
               >
                 {CONTACT_EMAIL}
               </a>{' '}
@@ -389,15 +389,15 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
           ) : !user ? (
             <div className="max-w-md space-y-5">
               <div>
-                <h2 className="font-brand text-xl font-semibold text-[var(--hlm-text)]">
+                <h2 className="font-brand text-xl font-semibold text-[var(--hr-text)]">
                   {mode === 'signup'
                     ? 'Create your account'
                     : mode === 'reset'
                       ? 'Reset password'
                       : 'Sign in to manage billing'}
                 </h2>
-                <p className="mt-1 text-[14px] text-[var(--hlm-text-muted)]">
-                  Use the same Google or email account you use for HomoeoLM chat.
+                <p className="mt-1 text-[14px] text-[var(--hr-text-muted)]">
+                  Use the same Google or email account you signed into on Android.
                 </p>
               </div>
 
@@ -411,7 +411,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
               </button>
 
               <form onSubmit={handleEmailSubmit} className="space-y-3">
-                <label className="block space-y-1.5 text-[13.5px] font-medium text-[var(--hlm-text)]">
+                <label className="block space-y-1.5 text-[13.5px] font-medium text-[var(--hr-text)]">
                   Email
                   <input
                     type="email"
@@ -425,7 +425,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
                 </label>
 
                 {mode !== 'reset' && (
-                  <label className="block space-y-1.5 text-[13.5px] font-medium text-[var(--hlm-text)]">
+                  <label className="block space-y-1.5 text-[13.5px] font-medium text-[var(--hr-text)]">
                     Password
                     <input
                       type="password"
@@ -452,12 +452,12 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
                 </button>
               </form>
 
-              <div className="flex flex-wrap gap-4 text-[13.5px] text-[var(--hlm-accent-text)]">
+              <div className="flex flex-wrap gap-4 text-[13.5px] text-[var(--hr-accent-text)]">
                 {mode !== 'signin' && (
                   <button
                     type="button"
                     onClick={() => switchMode('signin')}
-                    className="cursor-pointer rounded-sm underline underline-offset-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hlm-accent)]"
+                    className="cursor-pointer rounded-sm underline underline-offset-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
                   >
                     Sign in instead
                   </button>
@@ -466,7 +466,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
                   <button
                     type="button"
                     onClick={() => switchMode('signup')}
-                    className="cursor-pointer rounded-sm underline underline-offset-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hlm-accent)]"
+                    className="cursor-pointer rounded-sm underline underline-offset-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
                   >
                     Create account
                   </button>
@@ -475,7 +475,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
                   <button
                     type="button"
                     onClick={() => switchMode('reset')}
-                    className="cursor-pointer rounded-sm underline underline-offset-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hlm-accent)]"
+                    className="cursor-pointer rounded-sm underline underline-offset-3 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--hr-accent)]"
                   >
                     Forgot password?
                   </button>
@@ -484,7 +484,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
             </div>
           ) : !user.emailVerified ? (
             <div className="space-y-4">
-              <p className="text-[15px] text-[var(--hlm-text)]">
+              <p className="text-[15px] text-[var(--hr-text)]">
                 Signed in as <strong>{user.email}</strong>. Verify your email address to view your
                 plan or subscribe.
               </p>
@@ -519,8 +519,8 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-[13px] text-[var(--hlm-text-subtle)]">Signed in as</p>
-                  <p className="text-[15.5px] font-semibold text-[var(--hlm-text)]">{user.email}</p>
+                  <p className="text-[13px] text-[var(--hr-text-subtle)]">Signed in as</p>
+                  <p className="text-[15.5px] font-semibold text-[var(--hr-text)]">{user.email}</p>
                 </div>
                 <button
                   type="button"
@@ -532,14 +532,14 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
               </div>
 
               {loadingStatus && !status ? (
-                <p className="text-[15px] text-[var(--hlm-text-muted)]">Checking your plan…</p>
+                <p className="text-[15px] text-[var(--hr-text-muted)]">Checking your plan…</p>
               ) : !billingEnabled || (status && !status.enabled) ? (
-                <p className="text-[15px] text-[var(--hlm-text-muted)]">
+                <p className="text-[15px] text-[var(--hr-text-muted)]">
                   Paid subscriptions are not open yet on this environment. Check back soon or write
                   to{' '}
                   <a
                     href={`mailto:${CONTACT_EMAIL}`}
-                    className="text-[var(--hlm-accent-text)] underline underline-offset-3"
+                    className="text-[var(--hr-accent-text)] underline underline-offset-3"
                   >
                     {CONTACT_EMAIL}
                   </a>
@@ -547,32 +547,32 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
                 </p>
               ) : status ? (
                 <>
-                  <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hlm-border)] bg-[var(--hlm-surface)] p-4 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 rounded-xl border border-[var(--hr-border)] bg-[var(--hr-surface)] p-4 sm:grid-cols-3">
                     <div>
-                      <p className="text-[12.5px] text-[var(--hlm-text-subtle)]">Current plan</p>
-                      <p className="mt-0.5 text-[16px] font-semibold text-[var(--hlm-text)]">
+                      <p className="text-[12.5px] text-[var(--hr-text-subtle)]">Current plan</p>
+                      <p className="mt-0.5 text-[16px] font-semibold text-[var(--hr-text)]">
                         {isPro ? 'Pro' : 'Free'}
                       </p>
                       {status.cancelAtPeriodEnd && status.currentPeriodEnd && (
-                        <p className="mt-1 text-[12.5px] text-[var(--hlm-text-muted)]">
+                        <p className="mt-1 text-[12.5px] text-[var(--hr-text-muted)]">
                           Ends {formatDate(status.currentPeriodEnd)}
                         </p>
                       )}
                     </div>
                     <div>
-                      <p className="text-[12.5px] text-[var(--hlm-text-subtle)]">Fast questions</p>
-                      <p className="mt-0.5 text-[16px] font-semibold text-[var(--hlm-text)]">
+                      <p className="text-[12.5px] text-[var(--hr-text-subtle)]">Fast questions</p>
+                      <p className="mt-0.5 text-[16px] font-semibold text-[var(--hr-text)]">
                         {status.usage.fastLimit === null
                           ? 'Unlimited'
                           : `${status.usage.fastUsed} / ${status.usage.fastLimit}`}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[12.5px] text-[var(--hlm-text-subtle)]">Deep analyses</p>
-                      <p className="mt-0.5 text-[16px] font-semibold text-[var(--hlm-text)]">
+                      <p className="text-[12.5px] text-[var(--hr-text-subtle)]">Deep analyses</p>
+                      <p className="mt-0.5 text-[16px] font-semibold text-[var(--hr-text)]">
                         {status.usage.deepUsed} / {status.usage.deepLimit}
                       </p>
-                      <p className="mt-1 text-[12.5px] text-[var(--hlm-text-muted)]">
+                      <p className="mt-1 text-[12.5px] text-[var(--hr-text-muted)]">
                         Resets {formatDate(status.usage.periodEnd)}
                       </p>
                     </div>

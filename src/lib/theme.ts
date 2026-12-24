@@ -4,7 +4,7 @@ export type ThemeChoice = 'system' | 'light' | 'dark'
 export type ResolvedTheme = 'light' | 'dark'
 
 export const THEME_CHOICES: readonly ThemeChoice[] = ['system', 'light', 'dark']
-export const THEME_STORAGE_KEY = 'homoeolm.theme'
+export const THEME_STORAGE_KEY = 'homeoremedica.theme'
 
 const LIGHT_META = '#f7f5f0'
 const DARK_META = '#141412'

@@ -37,7 +37,7 @@ export interface AuthClient {
 }
 
 const connectedEmulators = new WeakSet<object>()
-const PENDING_MERGE_KEY = 'homoeolm.pendingMerge'
+const PENDING_MERGE_KEY = 'homeoremedica.pendingMerge'
 let fallbackPendingMerge: string | null = null
 
 export function rememberPendingMergeToken(token: string | null): void {

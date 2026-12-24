@@ -29,10 +29,10 @@ export interface RatingClient {
 }
 
 export const MAX_LOCAL_CHATS = 50
-const LIBRARY_KEY = 'homoeolm.library.v1'
-const OPEN_CHAT_KEY = 'homoeolm.openChat'
-const PENDING_KEY = 'homoeolm.pending.v1'
-const MODE_KEY = 'homoeolm.mode'
+const LIBRARY_KEY = 'homeoremedica.library.v1'
+const OPEN_CHAT_KEY = 'homeoremedica.openChat'
+const PENDING_KEY = 'homeoremedica.pending.v1'
+const MODE_KEY = 'homeoremedica.mode'
 
 interface StoredChat extends ChatSummary {
   messages: SavedMessage[]
@@ -396,7 +396,7 @@ export const pendingAnswer = {
   },
 }
 
-/** The selected HomoeoLM-1 answer mode (`fast` or `deep`). */
+/** The selected HomeoLM-1 answer mode (`fast` or `deep`). */
 export const answerMode = {
   get(): ChatMode {
     return safeStorage('localStorage')?.getItem(MODE_KEY) === 'deep' ? 'deep' : 'fast'

@@ -12,25 +12,25 @@ export function normalizeRoute(pathname: string): RoutePath {
 
 const ROUTE_META: Record<RoutePath, { title: string; description: string; canonical: string }> = {
   '/': {
-    title: 'HomoeoLM — AI for Homoeopathy',
+    title: 'HomeoRemedica — AI for Homeopathy',
     description:
-      'A reference tool for homoeopathy doctors and practitioners, built on classical materia medica and repertories.',
-    canonical: 'https://homoeolm-app.web.app',
+      'A reference tool for homeopathy doctors and practitioners, built on classical materia medica and repertories.',
+    canonical: 'https://homeoremedica.com',
   },
   '/billing': {
-    title: 'Plans & Billing · HomoeoLM',
-    description: 'Manage your HomoeoLM Free or Pro subscription.',
-    canonical: 'https://homoeolm-app.web.app/billing',
+    title: 'Plans & Billing · HomeoRemedica',
+    description: 'Manage your HomeoRemedica Free or Pro subscription.',
+    canonical: 'https://homeoremedica.com/billing',
   },
   '/privacy': {
-    title: 'Privacy Policy · HomoeoLM',
-    description: 'Privacy Policy for HomoeoLM.',
-    canonical: 'https://homoeolm-app.web.app/privacy',
+    title: 'Privacy Policy · HomeoRemedica',
+    description: 'Privacy Policy for HomeoRemedica.',
+    canonical: 'https://homeoremedica.com/privacy',
   },
   '/terms': {
-    title: 'Terms of Use · HomoeoLM',
-    description: 'Terms of Use for HomoeoLM.',
-    canonical: 'https://homoeolm-app.web.app/terms',
+    title: 'Terms of Use · HomeoRemedica',
+    description: 'Terms of Use for HomeoRemedica.',
+    canonical: 'https://homeoremedica.com/terms',
   },
 }
 

@@ -44,7 +44,7 @@ export const Answer = memo(function Answer({ content }: AnswerProps) {
 function reportHref(question: string, answer: string): string {
   const clip = (text: string) =>
     text.length > MAX_MAILTO_CONTENT_CHARS ? `${text.slice(0, MAX_MAILTO_CONTENT_CHARS).trimEnd()}…` : text
-  const subject = 'Report: HomoeoLM answer'
+  const subject = 'Report: HomeoRemedica answer'
   const body =
     'What is wrong with this answer?\n\n\n' +
     `---\nQuestion:\n${clip(question)}\n\nAnswer:\n${clip(answer)}\n\nWeb version ${version}`
@@ -78,7 +78,7 @@ export function AnswerActions({ question, content }: AnswerActionsProps) {
 
   const share = async () => {
     try {
-      await navigator.share({ title: 'HomoeoLM answer', text: content })
+      await navigator.share({ title: 'HomeoRemedica answer', text: content })
     } catch {
       // Dismissing the share sheet is not an error.
     }

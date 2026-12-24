@@ -29,7 +29,7 @@ import './tokens.css'
 import './styles.css'
 
 const VERIFY_NOTICE = 'Verify your email address to sync your chats. The link is in your inbox.'
-const MODEL_NAME = 'HomoeoLM-1'
+const MODEL_NAME = 'HomeoLM-1'
 
 type SessionKind = 'guest' | 'anonymous' | 'unverified' | 'verified'
 
@@ -168,7 +168,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
     }
   }, [])
 
-  // Keep session libraries synchronized across guest, unverified, and verified account transitions.
+  // Keep session libraries synchronized with Android's AccountViewModel state machine.
   useEffect(() => {
     if (account === undefined) return
     if (!auth) {
@@ -472,7 +472,7 @@ function Workspace({
     onAnswerSettled,
   })
   const { conversation } = chat
-  // Ratings are saved through the API for anonymous and verified accounts alike.
+  // Ratings are saved through the API for anonymous and verified accounts alike, matching Android.
   const ratingClient = isRatingClient(library) ? library : null
   const feedback = useFeedback(conversation, ratingClient, setNotice)
   const scroller = useFollow(conversation.messages)

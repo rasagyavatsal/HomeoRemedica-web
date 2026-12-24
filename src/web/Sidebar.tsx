@@ -17,7 +17,7 @@ interface SidebarProps {
   footer?: ReactNode
 }
 
-// Wide screens show search from the 6th chat; phones/drawers show it from the first.
+// Wide screens show search from the 6th chat; phones/drawers show it from the first (matches Android).
 const SEARCH_FROM = 6
 
 export function Sidebar({ chats, activeId, drawer = false, onNew, onOpen, onDelete, onClose, footer }: SidebarProps) {
@@ -32,7 +32,7 @@ export function Sidebar({ chats, activeId, drawer = false, onNew, onOpen, onDele
         {/* The name starts a new chat, as a logo does in most chat apps. */}
         <button type="button" className="brand brand-button" onClick={onNew}>
           <span className="brand-name">
-            <span className="brand-name-accent">Homoeo</span>LM
+            <span className="brand-name-accent">Homeo</span>Remedica
           </span>
         </button>
         <div className="sidebar-tools">

@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 
+import { PLAY_STORE_URL } from '@/data/content'
 import type { RoutePath } from '@/lib/router'
 import { version } from '../../package.json'
 import { errorMessage } from './api.ts'
@@ -16,6 +17,7 @@ import {
   ShieldIcon,
   SignInIcon,
   SignOutIcon,
+  SmartphoneIcon,
   SunIcon,
   TrashIcon,
   UserIcon,
@@ -293,6 +295,9 @@ function AccountMenu({
                     <CreditCardIcon /> Plans &amp; billing
                   </a>
                 )}
+                <a href={PLAY_STORE_URL} target="_blank" rel="noopener" role="menuitem" className="menu-item">
+                  <SmartphoneIcon /> Get the Android app
+                </a>
                 <a href="/terms" target="_blank" rel="noopener" role="menuitem" className="menu-item">
                   <DocumentIcon /> Terms of Use
                 </a>
@@ -329,6 +334,9 @@ function AccountMenu({
               <CreditCardIcon /> Plans &amp; billing
             </a>
           )}
+          <a href={PLAY_STORE_URL} target="_blank" rel="noopener" role="menuitem" className="menu-item">
+            <SmartphoneIcon /> Get the Android app
+          </a>
           <a href="/terms" target="_blank" rel="noopener" role="menuitem" className="menu-item">
             <DocumentIcon /> Terms of Use
           </a>

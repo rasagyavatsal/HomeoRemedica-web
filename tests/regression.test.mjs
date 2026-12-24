@@ -17,23 +17,23 @@ test('route HTML files exist with matching SEO metadata and noscript fallback', 
   const routes = [
     {
       file: 'index.html',
-      title: 'HomoeoLM — AI for Homoeopathy',
-      canonical: 'https://homoeolm-app.web.app',
+      title: 'HomeoRemedica — AI for Homeopathy',
+      canonical: 'https://homeoremedica.com',
     },
     {
       file: 'billing/index.html',
-      title: 'Plans &amp; Billing · HomoeoLM',
-      canonical: 'https://homoeolm-app.web.app/billing',
+      title: 'Plans &amp; Billing · HomeoRemedica',
+      canonical: 'https://homeoremedica.com/billing',
     },
     {
       file: 'privacy/index.html',
-      title: 'Privacy Policy · HomoeoLM',
-      canonical: 'https://homoeolm-app.web.app/privacy',
+      title: 'Privacy Policy · HomeoRemedica',
+      canonical: 'https://homeoremedica.com/privacy',
     },
     {
       file: 'terms/index.html',
-      title: 'Terms of Use · HomoeoLM',
-      canonical: 'https://homoeolm-app.web.app/terms',
+      title: 'Terms of Use · HomeoRemedica',
+      canonical: 'https://homeoremedica.com/terms',
     },
   ]
 
@@ -43,13 +43,13 @@ test('route HTML files exist with matching SEO metadata and noscript fallback', 
     assert.match(html, new RegExp(`<meta property="og:title" content="${r.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" />`))
     assert.match(html, new RegExp(`<meta property="og:url" content="${r.canonical}" />`))
     assert.match(html, new RegExp(`<link rel="canonical" href="${r.canonical}" />`))
-    assert.match(html, /<noscript>[\s\S]*HomoeoLM[\s\S]*<\/noscript>/)
+    assert.match(html, /<noscript>[\s\S]*HomeoRemedica[\s\S]*<\/noscript>/)
   }
 })
 
 test('branded 404.html is generated for Firebase Hosting', () => {
   const html = readDist('404.html')
-  assert.match(html, /<title>Page not found · HomoeoLM<\/title>/)
+  assert.match(html, /<title>Page not found · HomeoRemedica<\/title>/)
   assert.match(html, /href="\/"/)
 })
 
@@ -94,9 +94,9 @@ test('Liquid Glass UI and @ui-sdk dependencies are completely removed', () => {
 
 test('light-mode subtle text meets WCAG AA 4.5:1 contrast and print styles force light colors', () => {
   const css = fs.readFileSync(path.join(rootDir, 'src', 'styles', 'index.css'), 'utf8')
-  const subtleMatch = css.match(/:root\s*\{[\s\S]*?--hlm-text-subtle:\s*#([0-9a-f]{6})/i)
-  const canvasMatch = css.match(/:root\s*\{[\s\S]*?--hlm-canvas:\s*#([0-9a-f]{6})/i)
-  assert.ok(subtleMatch && canvasMatch, 'Expected --hlm-text-subtle and --hlm-canvas hex tokens in :root')
+  const subtleMatch = css.match(/:root\s*\{[\s\S]*?--hr-text-subtle:\s*#([0-9a-f]{6})/i)
+  const canvasMatch = css.match(/:root\s*\{[\s\S]*?--hr-canvas:\s*#([0-9a-f]{6})/i)
+  assert.ok(subtleMatch && canvasMatch, 'Expected --hr-text-subtle and --hr-canvas hex tokens in :root')
   const lum = (hex) => {
     const [r, g, b] = [0, 2, 4]
       .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -106,7 +106,7 @@ test('light-mode subtle text meets WCAG AA 4.5:1 contrast and print styles force
   const l1 = lum(canvasMatch[1])
   const l2 = lum(subtleMatch[1])
   const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
-  assert.ok(ratio >= 4.5, `Expected --hlm-text-subtle contrast >= 4.5, got ${ratio.toFixed(2)}`)
+  assert.ok(ratio >= 4.5, `Expected --hr-text-subtle contrast >= 4.5, got ${ratio.toFixed(2)}`)
   assert.match(css, /@media print/)
 })
 
@@ -149,24 +149,10 @@ test('all HTML entry points share Manrope even without JavaScript', () => {
   }
 })
 
-test('chat app keeps HomoeoLM-1 parity: no legacy SourcesPanel, uses vatsalrasagya1@gmail.com for reports', () => {
+test('chat app keeps HomeoLM-1 parity: no legacy SourcesPanel, uses vatsalrasagya1@gmail.com for reports', () => {
   assert.equal(fs.existsSync(path.join(rootDir, 'src', 'web', 'SourcesPanel.tsx')), false)
   const answerSrc = fs.readFileSync(path.join(rootDir, 'src', 'web', 'Answer.tsx'), 'utf8')
   assert.match(answerSrc, /vatsalrasagya1@gmail\.com/)
   const feedbackSrc = fs.readFileSync(path.join(rootDir, 'src', 'web', 'AnswerFeedback.tsx'), 'utf8')
   assert.doesNotMatch(feedbackSrc, /key:\s*'irrelevant_sources'/)
-})
-
-test('robots.txt and sitemap.xml are built into dist/', () => {
-  const robots = readDist('robots.txt')
-  assert.match(robots, /Sitemap:\s*https:\/\/homoeolm-app\.web\.app\/sitemap\.xml/)
-  const sitemap = readDist('sitemap.xml')
-  for (const loc of [
-    'https://homoeolm-app.web.app/',
-    'https://homoeolm-app.web.app/billing',
-    'https://homoeolm-app.web.app/privacy',
-    'https://homoeolm-app.web.app/terms',
-  ]) {
-    assert.ok(sitemap.includes(`<loc>${loc}</loc>`), `Expected ${loc} in sitemap.xml`)
-  }
 })

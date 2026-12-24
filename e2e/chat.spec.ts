@@ -1,11 +1,11 @@
 import { ask, expect, openApp, replies, test, unique } from './fixtures.ts'
-import { CHAT_LIMIT, FAIL_ONCE, SLOW, SUMMARY_PREFIX } from '../../homoeolm-server/e2e/scenario.ts'
+import { CHAT_LIMIT, FAIL_ONCE, SLOW, SUMMARY_PREFIX } from '../../homeoremedica-server/e2e/scenario.ts'
 
 test.beforeEach(async ({ page }) => {
   await openApp(page)
 })
 
-test('streams a HomoeoLM-1 answer in Fast and Deep modes with report and copy actions', async ({ page }) => {
+test('streams a HomeoLM-1 answer in Fast and Deep modes with report and copy actions', async ({ page }) => {
   await ask(page, 'irritable and chilly')
 
   const reply = replies(page).last()

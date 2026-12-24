@@ -8,7 +8,7 @@ export interface Message {
   id: number
   role: 'user' | 'assistant'
   content: string
-  /** Legacy field kept for saved chats; HomoeoLM-1 returns an empty list. */
+  /** Legacy field kept for saved chats; HomeoLM-1 returns an empty list. */
   sources?: Citation[]
   /** Unset once an answer is complete. */
   status?: 'streaming' | 'stopped' | 'error'

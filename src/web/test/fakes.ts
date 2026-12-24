@@ -2,7 +2,7 @@ import type { ChatTurn, Citation, WebChatResponse } from '../contracts.ts'
 
 export function citation(number: number, overrides: Partial<Citation> = {}): Citation {
   return {
-    id: `homoeolm-1/boericke_mm/${number}`,
+    id: `homeolm-1/boericke_mm/${number}`,
     bookId: 'boericke_mm',
     bookTitle: 'Boericke, Homoeopathic Materia Medica',
     author: 'William Boericke',
@@ -27,7 +27,7 @@ export function chatResponse(
   return {
     answer,
     sources,
-    corpusVersion: 'homoeolm-1',
+    corpusVersion: 'homeolm-1',
     model: 'test-model',
     history,
     ...(summary !== undefined && { summary }),

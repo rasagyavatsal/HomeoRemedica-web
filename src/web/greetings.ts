@@ -1,4 +1,4 @@
-// The empty chat's greetings, by the part of the day on the device's clock.
+// The empty chat's greetings, by the part of the day on the device's clock. The Android app keeps the same list.
 
 const MORNING = [
   "Good morning. What's the case today?",

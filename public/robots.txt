@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /__/
 
-Sitemap: https://homoeolm-app.web.app/sitemap.xml
+Sitemap: https://homeoremedica.com/sitemap.xml

@@ -62,10 +62,10 @@ describe('LocalLibrary', () => {
   })
 
   it('ignores unreadable storage', async () => {
-    localStorage.setItem('homoeolm.library.v1', '{nope')
+    localStorage.setItem('homeoremedica.library.v1', '{nope')
     expect(await new LocalLibrary().list()).toEqual([])
 
-    localStorage.setItem('homoeolm.library.v1', JSON.stringify([{ id: 1 }, { ...conversation('ok', 1) }]))
+    localStorage.setItem('homeoremedica.library.v1', JSON.stringify([{ id: 1 }, { ...conversation('ok', 1) }]))
     expect((await new LocalLibrary().list()).map((chat) => chat.id)).toEqual(['ok'])
   })
 
@@ -151,7 +151,7 @@ describe('UnverifiedLibrary', () => {
 it('remembers the chat open in localStorage', () => {
   openChat.set('abc')
   expect(openChat.get()).toBe('abc')
-  expect(localStorage.getItem('homoeolm.openChat')).toBe('abc')
+  expect(localStorage.getItem('homeoremedica.openChat')).toBe('abc')
   openChat.set(null)
   expect(openChat.get()).toBeNull()
 })
@@ -185,7 +185,7 @@ it('remembers the selected answer mode', () => {
   expect(answerMode.get()).toBe('deep')
   answerMode.set('fast')
   expect(answerMode.get()).toBe('fast')
-  expect(localStorage.getItem('homoeolm.mode')).toBeNull()
+  expect(localStorage.getItem('homeoremedica.mode')).toBeNull()
 })
 
 it('groups chats by age', () => {

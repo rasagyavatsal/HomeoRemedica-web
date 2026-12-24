@@ -11,8 +11,8 @@ beforeEach(() => {
 describe('practitioner notice', () => {
   it('shows on the first visit and stays away once acknowledged', async () => {
     const { unmount } = render(<PractitionerNotice />)
-    const notice = screen.getByRole('dialog', { name: 'For homoeopathy practitioners' })
-    expect(notice).toHaveTextContent('qualified homoeopathy doctors')
+    const notice = screen.getByRole('dialog', { name: 'For homeopathy practitioners' })
+    expect(notice).toHaveTextContent('qualified homeopathy doctors')
     expect(notice).toHaveTextContent('Do not enter patients’ personal details')
     expect(screen.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute('href', '/terms')
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')

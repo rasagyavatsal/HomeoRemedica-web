@@ -12,12 +12,12 @@ describe('legal pages', () => {
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
   })
 
-  it('shows the privacy policy with HomoeoLM-1 and Dodo Payments billing disclosure', () => {
+  it('shows the privacy policy with HomeoLM-1 and Dodo Payments billing disclosure', () => {
     render(<PrivacyPage />)
     expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeInTheDocument()
     expect(screen.getByText(/operated by Rasagya Vatsal, Mandi, Himachal Pradesh/)).toBeInTheDocument()
     expect(screen.getAllByText(/Dodo Payments/).length).toBeGreaterThanOrEqual(1)
-    expect(screen.getByText(/HomoeoLM-1/)).toBeInTheDocument()
+    expect(screen.getByText(/HomeoLM-1/)).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'rasagyavatsal16@gmail.com' })[0]).toHaveAttribute(
       'href',
       'mailto:rasagyavatsal16@gmail.com',
@@ -29,6 +29,6 @@ describe('legal pages', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Terms of Use' })).toBeInTheDocument()
     expect(screen.getByText(/Courts in Mandi, Himachal Pradesh have exclusive jurisdiction/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
-    expect(screen.getByRole('link', { name: 'homoeolm-app.web.app/billing' })).toHaveAttribute('href', '/billing')
+    expect(screen.getByRole('link', { name: 'homeoremedica.com/billing' })).toHaveAttribute('href', '/billing')
   })
 })

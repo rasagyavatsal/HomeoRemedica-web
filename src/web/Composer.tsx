@@ -29,7 +29,7 @@ interface ComposerProps {
   ref?: Ref<ComposerHandle>
 }
 
-/** The question box: Enter sends, Shift+Enter adds a line, with the HomoeoLM-1 Fast/Deep toggle. */
+/** The question box: Enter sends, Shift+Enter adds a line, with the HomeoLM-1 Fast/Deep toggle. */
 export function Composer({
   draft,
   onDraftChange,

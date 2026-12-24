@@ -5,17 +5,17 @@ export function PrivacyPage() {
     <main className="flex-1 px-5 pt-10 pb-20 md:px-8">
 
       <article className="mx-auto max-w-[44rem]">
-        <header className="mb-9 border-b border-[var(--hlm-border)] pb-7">
-          <h1 className="font-brand text-[clamp(2.25rem,4.5vw,3.15rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--hlm-text)]">
+        <header className="mb-9 border-b border-[var(--hr-border)] pb-7">
+          <h1 className="font-brand text-[clamp(2.25rem,4.5vw,3.15rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[var(--hr-text)]">
             Privacy Policy
           </h1>
-          <p className="mt-2.5 text-[13px] text-[var(--hlm-text-subtle)]">Effective 22 December 2026</p>
+          <p className="mt-2.5 text-[13px] text-[var(--hr-text-subtle)]">Effective 22 December 2026</p>
         </header>
 
-        <div className="space-y-3 text-[15.5px] leading-[1.7] text-[var(--hlm-text-muted)] [&_a]:text-[var(--hlm-accent-text)] [&_a]:underline [&_a]:underline-offset-3 [&_h2]:mt-9 [&_h2]:font-brand [&_h2]:text-[1.4rem] [&_h2]:leading-[1.25] [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:text-[var(--hlm-text)] [&_h2:first-child]:mt-0 [&_li+li]:mt-1.5 [&_strong]:font-semibold [&_strong]:text-[var(--hlm-text)] [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:marker:text-[var(--hlm-text-subtle)]">
+        <div className="space-y-3 text-[15.5px] leading-[1.7] text-[var(--hr-text-muted)] [&_a]:text-[var(--hr-accent-text)] [&_a]:underline [&_a]:underline-offset-3 [&_h2]:mt-9 [&_h2]:font-brand [&_h2]:text-[1.4rem] [&_h2]:leading-[1.25] [&_h2]:font-semibold [&_h2]:tracking-[-0.015em] [&_h2]:text-[var(--hr-text)] [&_h2:first-child]:mt-0 [&_li+li]:mt-1.5 [&_strong]:font-semibold [&_strong]:text-[var(--hr-text)] [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:marker:text-[var(--hr-text-subtle)]">
           <h2>Who we are</h2>
           <p>
-            HomoeoLM is operated by Rasagya Vatsal, Mandi, Himachal Pradesh, India. Write to{' '}
+            HomeoRemedica is operated by Rasagya Vatsal, Mandi, Himachal Pradesh, India. Write to{' '}
             <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> about this policy or your data.
             The same address reaches our grievance officer.
           </p>
@@ -61,7 +61,7 @@ export function PrivacyPage() {
           <h2>Who processes it</h2>
           <ul>
             <li>
-              <strong>Google Cloud and Firebase</strong> host the service and HomoeoLM-1 memory
+              <strong>Google Cloud and Firebase</strong> host the service and HomeoLM-1 memory
               model, sign you in and store accounts, chats and ratings.
             </li>
             <li>

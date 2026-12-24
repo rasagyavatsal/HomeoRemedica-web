@@ -18,21 +18,21 @@ interface RouteMeta {
 const EXTRA_ROUTES: RouteMeta[] = [
   {
     route: 'billing',
-    title: 'Plans & Billing · HomoeoLM',
-    description: 'Manage your HomoeoLM Free or Pro subscription.',
-    canonical: 'https://homoeolm-app.web.app/billing',
+    title: 'Plans & Billing · HomeoRemedica',
+    description: 'Manage your HomeoRemedica Free or Pro subscription.',
+    canonical: 'https://homeoremedica.com/billing',
   },
   {
     route: 'privacy',
-    title: 'Privacy Policy · HomoeoLM',
-    description: 'Privacy Policy for HomoeoLM.',
-    canonical: 'https://homoeolm-app.web.app/privacy',
+    title: 'Privacy Policy · HomeoRemedica',
+    description: 'Privacy Policy for HomeoRemedica.',
+    canonical: 'https://homeoremedica.com/privacy',
   },
   {
     route: 'terms',
-    title: 'Terms of Use · HomoeoLM',
-    description: 'Terms of Use for HomoeoLM.',
-    canonical: 'https://homoeolm-app.web.app/terms',
+    title: 'Terms of Use · HomeoRemedica',
+    description: 'Terms of Use for HomeoRemedica.',
+    canonical: 'https://homeoremedica.com/terms',
   },
 ]
 
@@ -50,7 +50,7 @@ function buildNotFoundHtml(): string {
     <meta name="theme-color" content="#141412" media="(prefers-color-scheme: dark)" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="${FAVICON_HREF}" />
-    <title>Page not found · HomoeoLM</title>
+    <title>Page not found · HomeoRemedica</title>
     <style>
       :root { color-scheme: light dark; --bg: #f7f5f0; --fg: #1a1a17; --muted: #5b5a54; --accent: #2f5a40; }
       @media (prefers-color-scheme: dark) {
@@ -66,7 +66,7 @@ function buildNotFoundHtml(): string {
     </style>
     <script>
       try {
-        const stored = localStorage.getItem('homoeolm.theme')
+        const stored = localStorage.getItem('homeoremedica.theme')
         const dark = stored === 'dark' || (stored !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
         if (stored === 'dark' || stored === 'light') document.documentElement.dataset.theme = stored
         for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
@@ -78,8 +78,8 @@ function buildNotFoundHtml(): string {
   <body>
     <main>
       <h1>Page not found</h1>
-      <p>The page you requested does not exist on HomoeoLM.</p>
-      <a href="/">Return to HomoeoLM</a>
+      <p>The page you requested does not exist on HomeoRemedica.</p>
+      <a href="/">Return to HomeoRemedica</a>
     </main>
   </body>
 </html>
@@ -96,7 +96,7 @@ function escapeHtml(value: string): string {
 
 function routeHtmlPlugin(): Plugin {
   return {
-    name: 'homoeolm-route-html',
+    name: 'homeoremedica-route-html',
     closeBundle() {
       const distDir = path.resolve(rootDir, 'dist')
       const indexPath = path.join(distDir, 'index.html')
@@ -131,7 +131,7 @@ function routeHtmlPlugin(): Plugin {
           )
           .replace(
             /<noscript>[\s\S]*?<\/noscript>/,
-            `<noscript><main style="max-width:42rem;margin:4rem auto;padding:0 1.5rem;line-height:1.6;"><h1>${title}</h1><p>${description}</p><p>Enable JavaScript to read the full ${heading} or <a href="/">return to HomoeoLM</a> · <a href="mailto:rasagyavatsal16@gmail.com">Contact</a>.</p></main></noscript>`,
+            `<noscript><main style="max-width:42rem;margin:4rem auto;padding:0 1.5rem;line-height:1.6;"><h1>${title}</h1><p>${description}</p><p>Enable JavaScript to read the full ${heading} or <a href="/">return to HomeoRemedica</a> · <a href="mailto:rasagyavatsal16@gmail.com">Contact</a>.</p></main></noscript>`,
           )
 
         const outDir = path.join(distDir, meta.route)
@@ -146,7 +146,7 @@ function routeHtmlPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), routeHtmlPlugin()],
-  // `npm run dev` in ../homoeolm-server serves the API here.
+  // `npm run dev` in ../homeoremedica-server serves the API here.
   server: { proxy: { '/api': 'http://127.0.0.1:8000' } },
   resolve: {
     alias: {

@@ -19,7 +19,7 @@ test('remembers the chosen theme', async ({ page }) => {
 
 test('works without accounts when the server has none', async ({ page }) => {
   await page.route('**/api/config', (route) =>
-    route.fulfill({ json: { auth: null, billingEnabled: false } }),
+    route.fulfill({ json: { auth: null, minAndroidVersionCode: 0, billingEnabled: false } }),
   )
   await openApp(page)
 

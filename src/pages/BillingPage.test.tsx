@@ -74,6 +74,7 @@ describe('BillingPage', () => {
     }
     mockState.fetchClientConfig.mockResolvedValue({
       billingEnabled: true,
+      minAndroidVersionCode: 0,
       auth: { apiKey: 'k', authDomain: 'd', projectId: 'p' },
     })
     mockState.fetchBillingStatus.mockResolvedValue({
@@ -90,11 +91,11 @@ describe('BillingPage', () => {
   })
 
   it('clears pending guest merge token when signing out from /billing', async () => {
-    sessionStorage.setItem('homoeolm.pendingMerge', 'stale-anon-token')
+    sessionStorage.setItem('homeoremedica.pendingMerge', 'stale-anon-token')
     render(<BillingPage />)
     const signOutButton = await screen.findByRole('button', { name: 'Sign out' })
     fireEvent.click(signOutButton)
-    expect(sessionStorage.getItem('homoeolm.pendingMerge')).toBeNull()
+    expect(sessionStorage.getItem('homeoremedica.pendingMerge')).toBeNull()
     expect(mockState.signOut).toHaveBeenCalledTimes(1)
   })
 
