@@ -30,9 +30,10 @@ export function Dialog({ title, description, onClose, children }: DialogProps) {
       event.preventDefault()
       close.current?.()
     }
-    // Chromium's CloseWatcher can force-close after rapid Escape presses; re-open mandatory dialogs.
+    // Chromium's CloseWatcher can force-close after rapid Escape presses; re-open mandatory dialogs cleanly.
     const onNativeClose = () => {
       if (!close.current && element.isConnected && !element.open) {
+        element.dataset.reopened = ''
         element.showModal()
       }
     }
@@ -49,6 +50,7 @@ export function Dialog({ title, description, onClose, children }: DialogProps) {
     <dialog
       ref={dialog}
       className="dialog"
+      data-mandatory={onClose ? undefined : ''}
       aria-labelledby={titleId}
       onClick={(event) => {
         if (onClose && event.target === event.currentTarget) onClose()

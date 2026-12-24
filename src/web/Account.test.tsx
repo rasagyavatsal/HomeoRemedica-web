@@ -196,8 +196,10 @@ it('blocks signed-out users on a non-dismissible sign-in dialog and shows the re
   expect(screen.queryByRole('textbox', { name: 'Your question' })).not.toBeInTheDocument()
   expect(screen.queryByRole('dialog', { name: 'Historical reference only' })).not.toBeInTheDocument()
 
-  // Escape and backdrop clicks cannot dismiss the mandatory sign-in gate.
+  // Escape, native close events, and backdrop clicks cannot dismiss the mandatory sign-in gate.
+  expect(dialog).toHaveAttribute('data-mandatory', '')
   await userEvent.keyboard('{Escape}')
+  dialog.dispatchEvent(new Event('close'))
   await userEvent.click(dialog)
   expect(screen.getByRole('dialog', { name: 'Sign in' })).toBeInTheDocument()
 

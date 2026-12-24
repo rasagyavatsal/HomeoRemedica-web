@@ -749,12 +749,16 @@
   overflow-y: auto;
 }
 
-.hr-chat .dialog[open] {
+.hr-chat .dialog[open]:not([data-reopened]) {
   animation: rise-in var(--duration-base) var(--ease-standard);
 }
 
 .hr-chat .dialog::backdrop {
   background: var(--color-scrim);
+}
+
+.hr-chat .dialog[data-mandatory]::backdrop {
+  background: var(--color-surface);
 }
 
 @keyframes rise-in {

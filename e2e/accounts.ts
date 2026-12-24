@@ -55,11 +55,10 @@ export async function emailedLink(
   return link!
 }
 
-/** Wait for the mandatory sign-in dialog to be open. */
+/** Wait for the mandatory sign-in dialog to be open, returning a handle that survives mode switches. */
 export async function openSignIn(page: Page) {
-  const dialog = page.getByRole('dialog', { name: 'Sign in' })
-  await expect(dialog).toBeVisible()
-  return dialog
+  await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible()
+  return page.getByRole('dialog')
 }
 
 export async function signIn(page: Page, { email, password }: TestUser): Promise<void> {
