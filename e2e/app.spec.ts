@@ -22,6 +22,20 @@ test('works without accounts when the server has none', async ({ page }) => {
   await page.route('**/api/config', (route) =>
     route.fulfill({ json: { auth: null, minAndroidVersionCode: 0, billingEnabled: false } }),
   )
+  await page.route('**/api/chat', (route) =>
+    route.fulfill({
+      json: {
+        answer: "Kent's Repertory lists Lachesis for jealousy.",
+        corpusVersion: 'HomeoLM-1',
+        model: 'scripted',
+        sources: [],
+        history: [
+          { role: 'user', content: 'jealous and suspicious' },
+          { role: 'assistant', content: "Kent's Repertory lists Lachesis for jealousy." },
+        ],
+      },
+    }),
+  )
   await openApp(page)
 
   await ask(page, 'jealous and suspicious')

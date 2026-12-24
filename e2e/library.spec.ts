@@ -17,7 +17,7 @@ async function seed(page: Page, titles: Record<string, number>) {
   const stored = Object.entries(titles).map(([title, daysAgo], index) => ({
     id: `seeded-${index}`,
     title,
-    updatedAt: now - daysAgo * DAY,
+    updatedAt: now - daysAgo * DAY - index * 1_000,
     messages: [
       { id: 0, role: 'user', content: title },
       { id: 1, role: 'assistant', content: `An answer about ${title}.` },

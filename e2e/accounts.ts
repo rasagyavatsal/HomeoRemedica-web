@@ -66,7 +66,7 @@ export async function signIn(page: Page, { email, password }: TestUser): Promise
   await dialog.getByLabel('Email').fill(email)
   await dialog.getByLabel('Password').fill(password)
   await dialog.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeHidden()
   await expect(page.getByLabel('Your question')).toBeVisible()
   await chatsLoaded(page)
 }
