@@ -5,7 +5,7 @@ import type { ChatMode, ChatTurn, Citation, WebChatResponse } from './contracts.
 export const FALLBACK_DETAIL = 'Something went wrong. Please try again.'
 export const INTERRUPTED_DETAIL = 'The answer stopped before it finished. Please try again.'
 
-const DEFAULT_PROD_API_ORIGIN = 'https://homoeolm-585171312532.asia-south1.run.app'
+const DEFAULT_PROD_API_ORIGIN = 'https://homoeolm-469295265384.asia-south1.run.app'
 
 /** An error whose message is written for the reader. */
 export class ShownError extends Error {

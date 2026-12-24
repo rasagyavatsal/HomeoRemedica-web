@@ -19,7 +19,7 @@
     "e2e:smoke": "playwright test --config playwright.smoke.config.ts",
     "check": "npm run typecheck && npm run test && npm run build && npm run test:regression",
     "contracts": "cp ../homoeolm-server/src/contracts.ts src/web/contracts.ts",
-    "deploy": "npx --yes firebase-tools@15.32.1 deploy --only hosting --project ${GCP_PROJECT:-homoeolm} --non-interactive",
+    "deploy": "npx --yes firebase-tools@15.32.1 deploy --only hosting --project ${GCP_PROJECT:-homoeolm-app} --non-interactive",
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true"
   },
   "dependencies": {

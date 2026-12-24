@@ -18,22 +18,22 @@ test('route HTML files exist with matching SEO metadata and noscript fallback', 
     {
       file: 'index.html',
       title: 'HomoeoLM — AI for Homoeopathy',
-      canonical: 'https://homoeolm.web.app',
+      canonical: 'https://homoeolm-app.web.app',
     },
     {
       file: 'billing/index.html',
       title: 'Plans &amp; Billing · HomoeoLM',
-      canonical: 'https://homoeolm.web.app/billing',
+      canonical: 'https://homoeolm-app.web.app/billing',
     },
     {
       file: 'privacy/index.html',
       title: 'Privacy Policy · HomoeoLM',
-      canonical: 'https://homoeolm.web.app/privacy',
+      canonical: 'https://homoeolm-app.web.app/privacy',
     },
     {
       file: 'terms/index.html',
       title: 'Terms of Use · HomoeoLM',
-      canonical: 'https://homoeolm.web.app/terms',
+      canonical: 'https://homoeolm-app.web.app/terms',
     },
   ]
 

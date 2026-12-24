@@ -1,6 +1,6 @@
 {
   "projects": {
-    "prod": "homoeolm",
+    "prod": "homoeolm-app",
     "dev": "homoeolm-dev"
   }
 }

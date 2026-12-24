@@ -20,19 +20,19 @@ const EXTRA_ROUTES: RouteMeta[] = [
     route: 'billing',
     title: 'Plans & Billing · HomoeoLM',
     description: 'Manage your HomoeoLM Free or Pro subscription.',
-    canonical: 'https://homoeolm.web.app/billing',
+    canonical: 'https://homoeolm-app.web.app/billing',
   },
   {
     route: 'privacy',
     title: 'Privacy Policy · HomoeoLM',
     description: 'Privacy Policy for HomoeoLM.',
-    canonical: 'https://homoeolm.web.app/privacy',
+    canonical: 'https://homoeolm-app.web.app/privacy',
   },
   {
     route: 'terms',
     title: 'Terms of Use · HomoeoLM',
     description: 'Terms of Use for HomoeoLM.',
-    canonical: 'https://homoeolm.web.app/terms',
+    canonical: 'https://homoeolm-app.web.app/terms',
   },
 ]
 

@@ -29,6 +29,6 @@ describe('legal pages', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Terms of Use' })).toBeInTheDocument()
     expect(screen.getByText(/Courts in Mandi, Himachal Pradesh have exclusive jurisdiction/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
-    expect(screen.getByRole('link', { name: 'homoeolm.web.app/billing' })).toHaveAttribute('href', '/billing')
+    expect(screen.getByRole('link', { name: 'homoeolm-app.web.app/billing' })).toHaveAttribute('href', '/billing')
   })
 })
