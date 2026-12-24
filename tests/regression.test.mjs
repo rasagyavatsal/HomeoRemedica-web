@@ -163,3 +163,17 @@ test('Cloudflare Pages Functions proxy Firebase Auth handler and init.json on th
   assert.match(fs.readFileSync(authProxy, 'utf8'), /homoeolm-app\.firebaseapp\.com/)
   assert.match(fs.readFileSync(initJson, 'utf8'), /homoeolm-app/)
 })
+
+test('robots.txt and sitemap.xml are built into dist/ for homoeolm.pages.dev', () => {
+  const robots = readDist('robots.txt')
+  assert.match(robots, /Sitemap:\s*https:\/\/homoeolm\.pages\.dev\/sitemap\.xml/)
+  const sitemap = readDist('sitemap.xml')
+  for (const loc of [
+    'https://homoeolm.pages.dev/',
+    'https://homoeolm.pages.dev/billing',
+    'https://homoeolm.pages.dev/privacy',
+    'https://homoeolm.pages.dev/terms',
+  ]) {
+    assert.ok(sitemap.includes(`<loc>${loc}</loc>`), `Expected ${loc} in sitemap.xml`)
+  }
+})
