@@ -7,6 +7,25 @@
 * **corpus:** rename the source dataset to `dataset/corpus.json` and consolidate each release into
   one `corpus.sqlite` database with book-filtered retrieval.
 
+## [12.1.0](https://github.com/rasagyavatsal/HomeoRemedica-web/compare/v12.0.0...v12.1.0) (2026-12-24)
+
+
+### Features
+
+* proxy Firebase Auth handler on homoeolm.pages.dev ([ea564b2](https://github.com/rasagyavatsal/HomeoRemedica-web/commit/ea564b27de8ff752166e8adebefd4e6c5edcce15))
+* reframe web copy as educational book reference and personalize greetings ([ebbf2ed](https://github.com/rasagyavatsal/HomeoRemedica-web/commit/ebbf2ede88d4f91319b66eb26f5ac5e9f9e2cad5))
+
+
+### Bug Fixes
+
+* **auth:** make sign-in and email verification gates mandatory ([9c38b46](https://github.com/rasagyavatsal/HomeoRemedica-web/commit/9c38b4659791b053ba4dddc0834de325e5670901))
+* **auth:** style mandatory dialog backdrop cleanly and prevent double-Escape flicker ([5a5e5e4](https://github.com/rasagyavatsal/HomeoRemedica-web/commit/5a5e5e4d226b24543064a00f06db51e3aeee0d06))
+
+
+### Reverts
+
+* restore HomeoRemedica branding, HomeoLM-1, Android links, and homeoremedica.com ([a871add](https://github.com/rasagyavatsal/HomeoRemedica-web/commit/a871add20c0f0325ec7d7b8d3e63537746ad4c23))
+
 ## [12.0.0](https://github.com/rasagyavatsal/homoeolm-web/compare/v11.6.0...v12.0.0) (2026-12-24)
 
 
