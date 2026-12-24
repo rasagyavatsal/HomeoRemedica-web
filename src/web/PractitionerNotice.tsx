@@ -30,12 +30,12 @@ export function PractitionerNotice() {
   return (
     <Dialog title="Historical reference only" onClose={acknowledge}>
       <p>
-        HomeoRemedica is an educational reference tool for exploring classical homeopathic literature. It does not
-        provide medical advice, diagnosis, or treatment, and is not for self-treatment.
+        HomeoRemedica is a reference tool for classical homeopathic texts. It is not intended for self-treatment or
+        medical advice.
       </p>
       <p>
-        Do not enter personal or private health information, such as names, contact details, ID numbers, or medical
-        records. Ask questions in general reference terms.
+        Do not enter personal details, such as names, contact details, ID numbers or anything else that identifies
+        anyone. Ask questions in general terms.
       </p>
       <p>
         By using HomeoRemedica, you agree to the <LegalLinks />.

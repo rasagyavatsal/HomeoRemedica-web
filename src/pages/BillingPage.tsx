@@ -343,7 +343,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
               <span className="text-[15px] font-semibold text-[var(--hr-text-muted)]">₹0</span>
             </div>
             <p className="mt-2 text-[14.5px] leading-[1.55] text-[var(--hr-text-muted)]">
-              Explore classical homeopathic books with free questions each month.
+              Try HomeoRemedica on reference questions each month.
             </p>
             <ul className="mt-5 list-disc space-y-2 pl-5 text-[14.5px] text-[var(--hr-text-muted)] marker:text-[var(--hr-text-subtle)]">
               <li>15 Fast questions per month</li>
@@ -362,7 +362,7 @@ export function BillingPage({ onNavigate }: { onNavigate?: (to: RoutePath) => vo
               </span>
             </div>
             <p className="mt-2 text-[14.5px] leading-[1.55] text-[var(--hr-text-muted)]">
-              Built for regular study and comparison across all five classical homoeopathic texts.
+              Built for everyday reference across all five classical homoeopathic texts.
             </p>
             <ul className="mt-5 list-disc space-y-2 pl-5 text-[14.5px] text-[var(--hr-text-muted)] marker:text-[var(--hr-accent-text)]">
               <li>Unlimited Fast questions (fair-use)</li>

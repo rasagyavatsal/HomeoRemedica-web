@@ -75,11 +75,10 @@ export function PrivacyPage() {
           </ul>
           <p>These providers may process data outside India under their own terms.</p>
 
-          <h2>Personal health information</h2>
+          <h2>Personal details</h2>
           <p>
-            Do not enter personal or private health information, such as names, contact details, ID
-            numbers, or medical records. If you do, you are responsible for having a lawful basis to
-            share it.
+            Do not enter personal details that identify anyone, such as names, contact details or ID
+            numbers. If you do, you are responsible for having a lawful basis to share it.
           </p>
 
           <h2>How long we keep it</h2>

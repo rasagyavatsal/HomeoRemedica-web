@@ -159,7 +159,7 @@ test('chat app keeps HomeoLM-1 parity: no legacy SourcesPanel, uses vatsalrasagy
 
 test('public copy and metadata stay positioned as an educational book reference tool', () => {
   const indexHtml = readDist('index.html')
-  assert.match(indexHtml, /exploring classical homeopathic books/)
+  assert.match(indexHtml, /classical homoeopathic materia medica and repertories/)
   assert.doesNotMatch(indexHtml, /homeopathy doctors|practitioners|clinical/i)
 
   const termsSrc = fs.readFileSync(path.join(rootDir, 'src', 'pages', 'TermsPage.tsx'), 'utf8')

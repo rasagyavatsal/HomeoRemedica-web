@@ -14,7 +14,7 @@ const ROUTE_META: Record<RoutePath, { title: string; description: string; canoni
   '/': {
     title: 'HomeoRemedica — AI for Homeopathy',
     description:
-      'An AI reference tool for exploring classical homeopathic books, materia medica, and repertories.',
+      'A reference tool built on classical homoeopathic materia medica and repertories.',
     canonical: 'https://homeoremedica.com',
   },
   '/billing': {
