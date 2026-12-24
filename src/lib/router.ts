@@ -15,22 +15,22 @@ const ROUTE_META: Record<RoutePath, { title: string; description: string; canoni
     title: 'HomoeoLM — AI for Homoeopathy',
     description:
       'A reference tool for homoeopathy doctors and practitioners, built on classical materia medica and repertories.',
-    canonical: 'https://homoeolm-app.web.app',
+    canonical: 'https://homoeolm.pages.dev',
   },
   '/billing': {
     title: 'Plans & Billing · HomoeoLM',
     description: 'Manage your HomoeoLM Free or Pro subscription.',
-    canonical: 'https://homoeolm-app.web.app/billing',
+    canonical: 'https://homoeolm.pages.dev/billing',
   },
   '/privacy': {
     title: 'Privacy Policy · HomoeoLM',
     description: 'Privacy Policy for HomoeoLM.',
-    canonical: 'https://homoeolm-app.web.app/privacy',
+    canonical: 'https://homoeolm.pages.dev/privacy',
   },
   '/terms': {
     title: 'Terms of Use · HomoeoLM',
     description: 'Terms of Use for HomoeoLM.',
-    canonical: 'https://homoeolm-app.web.app/terms',
+    canonical: 'https://homoeolm.pages.dev/terms',
   },
 }
 

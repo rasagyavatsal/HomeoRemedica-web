@@ -18,22 +18,22 @@ test('route HTML files exist with matching SEO metadata and noscript fallback', 
     {
       file: 'index.html',
       title: 'HomoeoLM — AI for Homoeopathy',
-      canonical: 'https://homoeolm-app.web.app',
+      canonical: 'https://homoeolm.pages.dev',
     },
     {
-      file: 'billing/index.html',
+      file: 'billing.html',
       title: 'Plans &amp; Billing · HomoeoLM',
-      canonical: 'https://homoeolm-app.web.app/billing',
+      canonical: 'https://homoeolm.pages.dev/billing',
     },
     {
-      file: 'privacy/index.html',
+      file: 'privacy.html',
       title: 'Privacy Policy · HomoeoLM',
-      canonical: 'https://homoeolm-app.web.app/privacy',
+      canonical: 'https://homoeolm.pages.dev/privacy',
     },
     {
-      file: 'terms/index.html',
+      file: 'terms.html',
       title: 'Terms of Use · HomoeoLM',
-      canonical: 'https://homoeolm-app.web.app/terms',
+      canonical: 'https://homoeolm.pages.dev/terms',
     },
   ]
 
@@ -47,17 +47,15 @@ test('route HTML files exist with matching SEO metadata and noscript fallback', 
   }
 })
 
-test('branded 404.html is generated for Firebase Hosting', () => {
+test('branded 404.html is generated for Cloudflare Pages', () => {
   const html = readDist('404.html')
   assert.match(html, /<title>Page not found · HomoeoLM<\/title>/)
   assert.match(html, /href="\/"/)
 })
 
-test('firebase.json rewrites point to generated HTML files in dist/', () => {
-  const firebaseConfig = JSON.parse(fs.readFileSync(path.join(rootDir, 'firebase.json'), 'utf8'))
-  for (const rewrite of firebaseConfig.hosting.rewrites) {
-    const dest = rewrite.destination.replace(/^\//, '')
-    assert.ok(fs.existsSync(path.join(distDir, dest)), `Rewrite destination ${dest} missing in dist/`)
+test('static route entry HTML files exist in dist/ for clean URLs', () => {
+  for (const dest of ['billing.html', 'privacy.html', 'terms.html']) {
+    assert.ok(fs.existsSync(path.join(distDir, dest)), `Route entry ${dest} missing in dist/`)
   }
 })
 
@@ -123,17 +121,17 @@ test('theme hook syncs changes across tabs via storage events', () => {
   assert.match(src, /addEventListener\('storage'/)
 })
 
-test('404.html includes favicon and theme-color and firebase.json sets baseline security headers', () => {
+test('404.html includes favicon and theme-color and _headers sets baseline security and cache headers', () => {
   const html404 = readDist('404.html')
   assert.match(html404, /<link rel="icon"/)
   assert.match(html404, /<meta name="theme-color"/)
 
-  const firebaseConfig = JSON.parse(fs.readFileSync(path.join(rootDir, 'firebase.json'), 'utf8'))
-  const rootRule = firebaseConfig.hosting.headers.find((h) => h.source === '**')
-  const headerKeys = new Set((rootRule?.headers ?? []).map((h) => h.key.toLowerCase()))
-  assert.ok(headerKeys.has('x-content-type-options'))
-  assert.ok(headerKeys.has('referrer-policy'))
-  assert.ok(headerKeys.has('x-frame-options'))
+  const headers = readDist('_headers').toLowerCase()
+  assert.match(headers, /x-content-type-options:\s*nosniff/)
+  assert.match(headers, /referrer-policy:\s*strict-origin-when-cross-origin/)
+  assert.match(headers, /x-frame-options:\s*deny/)
+  assert.match(headers, /\/assets\/\*[\s\S]*max-age=31536000,\s*immutable/)
+  assert.match(headers, /\/fonts\/\*[\s\S]*max-age=31536000,\s*immutable/)
 })
 
 test('all HTML entry points share Manrope even without JavaScript', () => {
@@ -142,7 +140,7 @@ test('all HTML entry points share Manrope even without JavaScript', () => {
   assert.match(css, /body\s*{[^}]*font-family:\s*'Manrope'/)
   const font = css.match(/url\('\/(fonts\/[^']+\.woff2)'\)/)?.[1]
   assert.ok(font && fs.existsSync(path.join(distDir, font)), 'Missing bundled Manrope font')
-  for (const page of ['index.html', 'billing/index.html', 'privacy/index.html', 'terms/index.html', '404.html']) {
+  for (const page of ['index.html', 'billing.html', 'privacy.html', 'terms.html', '404.html']) {
     const html = readDist(page)
     assert.match(html, /<link rel="stylesheet" href="\/fonts\/manrope.css"/, page)
     assert.doesNotMatch(html, /font-family:\s*system-ui/, page)

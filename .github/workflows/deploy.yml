@@ -1,6 +1,6 @@
 name: Deploy
 
-# Builds and deploys the web app (`dist/`) to Firebase Hosting, calling the API at `api_origin`.
+# Builds and deploys the web app (`dist/`) to Cloudflare Pages, calling the API at `api_origin`.
 # Release Please calls it for prod, Deploy dev for dev. Run it by hand to redeploy prod.
 on:
   workflow_call:
@@ -8,10 +8,7 @@ on:
       project:
         type: string
         required: true
-      workload_identity_provider:
-        type: string
-        required: true
-      service_account:
+      branch:
         type: string
         required: true
       api_origin:
@@ -21,20 +18,16 @@ on:
     inputs:
       project:
         type: string
-        default: homoeolm-app
-      workload_identity_provider:
+        default: homoeolm
+      branch:
         type: string
-        default: projects/469295265384/locations/global/workloadIdentityPools/github/providers/github
-      service_account:
-        type: string
-        default: github-deployer@homoeolm-app.iam.gserviceaccount.com
+        default: main
       api_origin:
         type: string
         default: https://homoeolm-469295265384.asia-south1.run.app
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   deploy:
@@ -68,10 +61,9 @@ jobs:
         env:
           VITE_API_ORIGIN: ${{ inputs.api_origin }}
       - run: npm run test:regression
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
-        with:
-          workload_identity_provider: ${{ inputs.workload_identity_provider }}
-          service_account: ${{ inputs.service_account }}
       - run: npm run deploy
         env:
-          GCP_PROJECT: ${{ inputs.project }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PAGES_PROJECT: ${{ inputs.project }}
+          CF_PAGES_BRANCH: ${{ inputs.branch }}

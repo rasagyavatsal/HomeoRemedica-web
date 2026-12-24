@@ -48,5 +48,6 @@ test-results/
 playwright-report/
 blob-report/
 
-# Firebase CLI cache
+# Firebase / Cloudflare CLI caches
 .firebase/
+.wrangler/
