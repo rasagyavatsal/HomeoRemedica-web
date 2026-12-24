@@ -81,7 +81,7 @@ export function Composer({
         rows={1}
         value={draft}
         maxLength={MAX_QUESTION_CHARS}
-        placeholder={compact ? 'Ask about a remedy or symptom…' : 'Ask about a remedy, symptom or principle…'}
+        placeholder={compact ? 'Ask about a book or remedy…' : 'Ask about a classical text, remedy, or topic…'}
         onChange={(event) => onDraftChange(event.target.value.slice(0, MAX_QUESTION_CHARS))}
         onFocus={onFocus}
         onKeyDown={onKeyDown}

@@ -7,6 +7,7 @@ import type { AnswerRatings, Feedback, SavedChat } from './contracts.ts'
 import App from './App.tsx'
 import type { Account, AuthClient } from './auth.ts'
 import { NOTICE_KEY } from './PractitionerNotice.tsx'
+import { salutationAt } from './greetings.ts'
 import { LocalLibrary } from './library.ts'
 import { answerStream, json } from './test/fakes.ts'
 
@@ -185,16 +186,31 @@ beforeEach(() => {
   fake.anonSignIns = 0
 })
 
-it('opens sign-in before the practitioner notice on first visit for a signed-out user', async () => {
+it('opens sign-in before the reference notice on first visit for a signed-out user', async () => {
   localStorage.removeItem(NOTICE_KEY)
   serve()
   render(<App />)
 
   const dialog = await initialSignInDialog()
-  expect(screen.queryByRole('dialog', { name: 'For homeopathy practitioners' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('dialog', { name: 'Historical reference only' })).not.toBeInTheDocument()
 
   await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
-  expect(await screen.findByRole('dialog', { name: 'For homeopathy practitioners' })).toBeInTheDocument()
+  expect(await screen.findByRole('dialog', { name: 'Historical reference only' })).toBeInTheDocument()
+})
+
+it('personalizes the greeting with the signed-in reader name', async () => {
+  fake.account = {
+    uid: 'u1',
+    email: 'rasagya@example.com',
+    name: 'Rasagya Vatsal',
+    verified: true,
+    anonymous: false,
+  }
+  serve()
+  render(<App />)
+
+  const expected = `${salutationAt(new Date().getHours())}, Rasagya`
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(expected)
 })
 
 it('moves local chats into an anonymous session and merges guest chats on sign-in', async () => {

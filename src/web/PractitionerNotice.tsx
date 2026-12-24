@@ -13,7 +13,7 @@ function acknowledged(): boolean {
   }
 }
 
-/** Who the app is for, shown until this browser has acknowledged it. */
+/** Historical reference disclaimer, shown until this browser has acknowledged it. */
 export function PractitionerNotice() {
   const [open, setOpen] = useState(() => !acknowledged())
   if (!open) return null
@@ -28,14 +28,14 @@ export function PractitionerNotice() {
   }
 
   return (
-    <Dialog title="For homeopathy practitioners" onClose={acknowledge}>
+    <Dialog title="Historical reference only" onClose={acknowledge}>
       <p>
-        HomeoRemedica is a reference tool for qualified homeopathy doctors. It is not intended for patients or
-        self-treatment.
+        HomeoRemedica is an educational reference tool for exploring classical homeopathic literature. It does not
+        provide medical advice, diagnosis, or treatment, and is not for self-treatment.
       </p>
       <p>
-        Do not enter patients’ personal details, such as names, contact details, ID numbers or anything else that
-        identifies them. Describe symptoms and cases in general terms.
+        Do not enter personal or private health information, such as names, contact details, ID numbers, or medical
+        records. Ask questions in general reference terms.
       </p>
       <p>
         By using HomeoRemedica, you agree to the <LegalLinks />.

@@ -378,6 +378,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
         onAnswerSettled={refreshBilling}
         onSignIn={auth ? () => setSigningIn(true) : undefined}
         onOpenBilling={onNavigate ? () => onNavigate('/billing') : undefined}
+        userName={account && !account.anonymous ? account.name : null}
         account={
           <AccountControls
             account={account}
@@ -423,6 +424,8 @@ interface WorkspaceProps {
   onAnswerSettled: () => void
   onSignIn?: (() => void) | undefined
   onOpenBilling?: (() => void) | undefined
+  /** Display name for the personalized empty-chat greeting, if signed in with a name. */
+  userName?: string | null
   /** The guest or account profile for the sidebar. */
   account?: ReactNode
 }
@@ -439,6 +442,7 @@ function Workspace({
   onAnswerSettled,
   onSignIn,
   onOpenBilling,
+  userName,
   account,
 }: WorkspaceProps) {
   const [chats, setChats] = useState<ChatSummary[] | null>(null)
@@ -679,7 +683,7 @@ function Workspace({
                 onOpenBilling={onOpenBilling}
               />
             ) : (
-              <Welcome key={conversation.id} />
+              <Welcome key={conversation.id} name={userName} />
             )}
           </div>
         </div>

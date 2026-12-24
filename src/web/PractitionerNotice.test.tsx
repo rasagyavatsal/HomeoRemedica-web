@@ -8,12 +8,12 @@ beforeEach(() => {
   localStorage.clear()
 })
 
-describe('practitioner notice', () => {
+describe('historical reference notice', () => {
   it('shows on the first visit and stays away once acknowledged', async () => {
     const { unmount } = render(<PractitionerNotice />)
-    const notice = screen.getByRole('dialog', { name: 'For homeopathy practitioners' })
-    expect(notice).toHaveTextContent('qualified homeopathy doctors')
-    expect(notice).toHaveTextContent('Do not enter patients’ personal details')
+    const notice = screen.getByRole('dialog', { name: 'Historical reference only' })
+    expect(notice).toHaveTextContent('educational reference tool')
+    expect(notice).toHaveTextContent('Do not enter personal or private health information')
     expect(screen.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute('href', '/terms')
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
     expect(screen.getByRole('button', { name: 'I understand' })).toHaveFocus()

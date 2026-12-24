@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App.tsx'
-import { greetingsAt } from './greetings.ts'
+import { salutationAt } from './greetings.ts'
 import { pendingAnswer } from './library.ts'
 import { NOTICE_KEY } from './PractitionerNotice.tsx'
 import { answerStream, json, pending } from './test/fakes.ts'
@@ -91,7 +91,7 @@ describe('asking', () => {
     render(<App />)
 
     const hour = new Date().getHours()
-    expect(greetingsAt(hour)).toContain(screen.getByRole('heading', { level: 1 }).textContent)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(salutationAt(hour))
   })
 
   it('shows a failure and asks again on request', async () => {

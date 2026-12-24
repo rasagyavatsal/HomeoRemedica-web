@@ -31,7 +31,7 @@ export function SiteFooter({ onNavigate }: SiteFooterProps) {
             <BrandWordmark />
           </a>
           <p className="mt-1.5 text-[13px] text-[var(--hr-text-muted)]">
-            AI reference tool for homeopathy practitioners.
+            Reference tool for classical homeopathic books.
           </p>
         </div>
 
