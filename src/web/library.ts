@@ -14,6 +14,7 @@ import type {
 } from './contracts.ts'
 import { ApiError, INTERRUPTED_DETAIL, ShownError, apiUrl, failure } from './api.ts'
 import { type Conversation, type Message, savedMessages, titleFrom } from './conversation.ts'
+import { readMigratedStorage, writeStorage } from '../lib/storage.ts'
 
 export interface ChatLibrary {
   /** Saved chats, newest first. */
@@ -29,10 +30,14 @@ export interface RatingClient {
 }
 
 export const MAX_LOCAL_CHATS = 50
-const LIBRARY_KEY = 'homeoremedica.library.v1'
-const OPEN_CHAT_KEY = 'homeoremedica.openChat'
-const PENDING_KEY = 'homeoremedica.pending.v1'
-const MODE_KEY = 'homeoremedica.mode'
+const LIBRARY_KEY = 'HomeoRemedica.library.v1'
+const LEGACY_LIBRARY_KEY = 'homeoremedica.library.v1'
+const OPEN_CHAT_KEY = 'HomeoRemedica.openChat'
+const LEGACY_OPEN_CHAT_KEY = 'homeoremedica.openChat'
+const PENDING_KEY = 'HomeoRemedica.pending.v1'
+const LEGACY_PENDING_KEY = 'homeoremedica.pending.v1'
+const MODE_KEY = 'HomeoRemedica.mode'
+const LEGACY_MODE_KEY = 'homeoremedica.mode'
 
 interface StoredChat extends ChatSummary {
   messages: SavedMessage[]
@@ -62,7 +67,7 @@ export class LocalLibrary implements ChatLibrary {
   all(): StoredChat[] {
     let parsed: unknown
     try {
-      parsed = JSON.parse(this.#storage?.getItem(LIBRARY_KEY) ?? '[]')
+      parsed = JSON.parse(readMigratedStorage(this.#storage, LIBRARY_KEY, LEGACY_LIBRARY_KEY) ?? '[]')
     } catch {
       return []
     }
@@ -98,7 +103,7 @@ export class LocalLibrary implements ChatLibrary {
 
   /** Forget every chat, such as after moving them into an account. */
   clear(): void {
-    this.#storage?.removeItem(LIBRARY_KEY)
+    writeStorage(this.#storage, LIBRARY_KEY, null, LEGACY_LIBRARY_KEY)
   }
 
   /** Store the chats, dropping the oldest until they fit the browser's quota. */
@@ -107,6 +112,7 @@ export class LocalLibrary implements ChatLibrary {
     for (let kept = chats; ; kept = kept.slice(0, -1)) {
       try {
         this.#storage.setItem(LIBRARY_KEY, JSON.stringify(kept))
+        this.#storage.removeItem(LEGACY_LIBRARY_KEY)
         // Nothing fit but an empty list: the new chat alone is too large.
         if (chats.length && !kept.length) break
         return
@@ -322,13 +328,12 @@ function isStoredChat(value: unknown): value is StoredChat {
 /** The chat this browser last had open, so reloading or reopening returns to it. */
 export const openChat = {
   get(): string | null {
-    return safeStorage('localStorage')?.getItem(OPEN_CHAT_KEY) ?? null
+    return readMigratedStorage(safeStorage('localStorage'), OPEN_CHAT_KEY, LEGACY_OPEN_CHAT_KEY)
   },
   set(id: string | null): void {
     const storage = safeStorage('localStorage')
     try {
-      if (id) storage?.setItem(OPEN_CHAT_KEY, id)
-      else storage?.removeItem(OPEN_CHAT_KEY)
+      writeStorage(storage, OPEN_CHAT_KEY, id, LEGACY_OPEN_CHAT_KEY)
     } catch {
       // Not remembering the open chat only costs a reload its place.
     }
@@ -338,7 +343,7 @@ export const openChat = {
 /** Keeps an in-flight or failed question in localStorage so reloading does not lose it. */
 export const pendingAnswer = {
   get(): Conversation | null {
-    const raw = safeStorage('localStorage')?.getItem(PENDING_KEY)
+    const raw = readMigratedStorage(safeStorage('localStorage'), PENDING_KEY, LEGACY_PENDING_KEY)
     if (!raw) return null
     try {
       const parsed = JSON.parse(raw) as unknown
@@ -376,7 +381,7 @@ export const pendingAnswer = {
         history: conversation.history,
         ...(conversation.summary !== undefined ? { summary: conversation.summary } : {}),
       }
-      storage?.setItem(PENDING_KEY, JSON.stringify(snapshot))
+      writeStorage(storage, PENDING_KEY, JSON.stringify(snapshot), LEGACY_PENDING_KEY)
     } catch {
       // Best-effort pending persistence.
     }
@@ -389,7 +394,7 @@ export const pendingAnswer = {
         const current = pendingAnswer.get()
         if (current && current.id !== id) return
       }
-      storage.removeItem(PENDING_KEY)
+      writeStorage(storage, PENDING_KEY, null, LEGACY_PENDING_KEY)
     } catch {
       // Ignore storage failures.
     }
@@ -399,13 +404,12 @@ export const pendingAnswer = {
 /** The selected HomeoLM-1 answer mode (`fast` or `deep`). */
 export const answerMode = {
   get(): ChatMode {
-    return safeStorage('localStorage')?.getItem(MODE_KEY) === 'deep' ? 'deep' : 'fast'
+    return readMigratedStorage(safeStorage('localStorage'), MODE_KEY, LEGACY_MODE_KEY) === 'deep' ? 'deep' : 'fast'
   },
   set(mode: ChatMode): void {
     const storage = safeStorage('localStorage')
     try {
-      if (mode === 'fast') storage?.removeItem(MODE_KEY)
-      else storage?.setItem(MODE_KEY, mode)
+      writeStorage(storage, MODE_KEY, mode === 'fast' ? null : mode, LEGACY_MODE_KEY)
     } catch {
       // Ignore storage failures.
     }

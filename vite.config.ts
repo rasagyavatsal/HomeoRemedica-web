@@ -66,7 +66,7 @@ function buildNotFoundHtml(): string {
     </style>
     <script>
       try {
-        const stored = localStorage.getItem('homeoremedica.theme')
+        const stored = localStorage.getItem('HomeoRemedica.theme') ?? localStorage.getItem('homeoremedica.theme')
         const dark = stored === 'dark' || (stored !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
         if (stored === 'dark' || stored === 'light') document.documentElement.dataset.theme = stored
         for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
@@ -96,7 +96,7 @@ function escapeHtml(value: string): string {
 
 function routeHtmlPlugin(): Plugin {
   return {
-    name: 'homeoremedica-route-html',
+    name: 'HomeoRemedica-route-html',
     closeBundle() {
       const distDir = path.resolve(rootDir, 'dist')
       const indexPath = path.join(distDir, 'index.html')
@@ -146,7 +146,7 @@ function routeHtmlPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), routeHtmlPlugin()],
-  // `npm run dev` in ../homeoremedica-server serves the API here.
+  // `npm run dev` in ../HomeoRemedica-server serves the API here.
   server: { proxy: { '/api': 'http://127.0.0.1:8000' } },
   resolve: {
     alias: {

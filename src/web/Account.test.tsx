@@ -381,9 +381,9 @@ it('signs out to a fresh chat', async () => {
 })
 
 it('does not leak an unsaved guest pending answer into a newly signed-in account', async () => {
-  localStorage.setItem('homeoremedica.openChat', 'guest-pending')
+  localStorage.setItem('HomeoRemedica.openChat', 'guest-pending')
   localStorage.setItem(
-    'homeoremedica.pending.v1',
+    'HomeoRemedica.pending.v1',
     JSON.stringify({
       id: 'guest-pending',
       title: 'Unsaved guest question',
@@ -405,8 +405,8 @@ it('does not leak an unsaved guest pending answer into a newly signed-in account
 
   expect(await screen.findByRole('button', { name: 'alice@example.com' })).toBeInTheDocument()
   expect(requests).not.toContain('GET /api/chats/guest-pending')
-  expect(localStorage.getItem('homeoremedica.openChat')).toBeNull()
-  expect(localStorage.getItem('homeoremedica.pending.v1')).toBeNull()
+  expect(localStorage.getItem('HomeoRemedica.openChat')).toBeNull()
+  expect(localStorage.getItem('HomeoRemedica.pending.v1')).toBeNull()
 })
 
 it('deletes the account after confirmation with subscription warning', async () => {

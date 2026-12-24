@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { type APIRequestContext, type Page, expect } from '@playwright/test'
 
 import { ask, chatsLoaded } from './fixtures.ts'
-import { API_KEY, AUTH_EMULATOR, PROJECT_ID } from '../../homeoremedica-server/e2e/scenario.ts'
+import { API_KEY, AUTH_EMULATOR, PROJECT_ID } from '../../HomeoRemedica-server/e2e/scenario.ts'
 
 const EMULATOR = `http://${AUTH_EMULATOR}`
 // The emulator takes this as an administrator's credential.
@@ -93,5 +93,5 @@ export async function askAndSave(page: Page, question: string): Promise<void> {
 
 /** The chats this browser keeps for a signed-out reader. */
 export async function localChats(page: Page): Promise<unknown[]> {
-  return page.evaluate(() => JSON.parse(localStorage.getItem('homeoremedica.library.v1') ?? '[]'))
+  return page.evaluate(() => JSON.parse(localStorage.getItem('HomeoRemedica.library.v1') ?? '[]'))
 }

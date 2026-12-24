@@ -1,10 +1,10 @@
 import { defineConfig, devices } from '@playwright/test'
 
-import { E2E_URL, PROJECT_ID, WEB_E2E_PORT, WEB_E2E_URL } from '../homeoremedica-server/e2e/scenario.ts'
+import { E2E_URL, PROJECT_ID, WEB_E2E_PORT, WEB_E2E_URL } from '../HomeoRemedica-server/e2e/scenario.ts'
 
 const CI = Boolean(process.env.CI)
-// The e2e API and the Firebase emulators run from a sibling homeoremedica-server checkout.
-const SERVER = '../homeoremedica-server'
+// The e2e API and the Firebase emulators run from a sibling HomeoRemedica-server checkout.
+const SERVER = '../HomeoRemedica-server'
 
 export default defineConfig({
   testDir: 'e2e',

@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import { readMigratedStorage, writeStorage } from './storage.ts'
+
 export type ThemeChoice = 'system' | 'light' | 'dark'
 export type ResolvedTheme = 'light' | 'dark'
 
 export const THEME_CHOICES: readonly ThemeChoice[] = ['system', 'light', 'dark']
-export const THEME_STORAGE_KEY = 'homeoremedica.theme'
+export const THEME_STORAGE_KEY = 'HomeoRemedica.theme'
+const LEGACY_THEME_STORAGE_KEY = 'homeoremedica.theme'
 
 const LIGHT_META = '#f7f5f0'
 const DARK_META = '#141412'
@@ -15,7 +18,7 @@ function prefersDark(): boolean {
 
 export function savedThemeChoice(): ThemeChoice {
   try {
-    const value = localStorage.getItem(THEME_STORAGE_KEY)
+    const value = readMigratedStorage(localStorage, THEME_STORAGE_KEY, LEGACY_THEME_STORAGE_KEY)
     return THEME_CHOICES.includes(value as ThemeChoice) ? (value as ThemeChoice) : 'system'
   } catch {
     return 'system'
@@ -38,8 +41,7 @@ function writeThemeToDom(choice: ThemeChoice, persist: boolean) {
   }
   if (persist) {
     try {
-      if (choice === 'system') localStorage.removeItem(THEME_STORAGE_KEY)
-      else localStorage.setItem(THEME_STORAGE_KEY, choice)
+      writeStorage(localStorage, THEME_STORAGE_KEY, choice === 'system' ? null : choice, LEGACY_THEME_STORAGE_KEY)
     } catch {
       // Ignore storage access failures.
     }
@@ -65,8 +67,7 @@ export function applyTheme(choice: ThemeChoice): void {
     swapThemeWithoutTransitions(update)
   }
   try {
-    if (choice === 'system') localStorage.removeItem(THEME_STORAGE_KEY)
-    else localStorage.setItem(THEME_STORAGE_KEY, choice)
+    writeStorage(localStorage, THEME_STORAGE_KEY, choice === 'system' ? null : choice, LEGACY_THEME_STORAGE_KEY)
   } catch {
     // Ignore storage access failures.
   }

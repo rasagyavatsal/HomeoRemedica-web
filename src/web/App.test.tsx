@@ -68,7 +68,7 @@ describe('asking', () => {
 
     await userEvent.click(screen.getByRole('radio', { name: 'Deep' }))
     expect(screen.getByRole('radio', { name: 'Deep' })).toHaveAttribute('aria-checked', 'true')
-    expect(localStorage.getItem('homeoremedica.mode')).toBe('deep')
+    expect(localStorage.getItem('HomeoRemedica.mode')).toBe('deep')
 
     await ask('Second?')
     expect(await screen.findByText('Deep answer.')).toBeInTheDocument()
@@ -183,7 +183,7 @@ describe('saved chats', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete “Delete me?”' }))
     expect(await screen.findByText('Chat deleted')).toBeInTheDocument()
     expect(await screen.findByText('Your chats will appear here.')).toBeInTheDocument()
-    expect(localStorage.getItem('homeoremedica.library.v1')).toBe('[]')
+    expect(localStorage.getItem('HomeoRemedica.library.v1')).toBe('[]')
 
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(await screen.findByRole('heading', { name: 'Delete me?' })).toBeInTheDocument()
@@ -191,7 +191,7 @@ describe('saved chats', () => {
   })
 
   it('recovers an interrupted pending answer as a retryable error on reload', async () => {
-    localStorage.setItem('homeoremedica.openChat', 'pending-chat')
+    localStorage.setItem('HomeoRemedica.openChat', 'pending-chat')
     pendingAnswer.save({
       id: 'pending-chat',
       title: 'Interrupted?',

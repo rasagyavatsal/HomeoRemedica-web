@@ -91,11 +91,11 @@ describe('BillingPage', () => {
   })
 
   it('clears pending guest merge token when signing out from /billing', async () => {
-    sessionStorage.setItem('homeoremedica.pendingMerge', 'stale-anon-token')
+    sessionStorage.setItem('HomeoRemedica.pendingMerge', 'stale-anon-token')
     render(<BillingPage />)
     const signOutButton = await screen.findByRole('button', { name: 'Sign out' })
     fireEvent.click(signOutButton)
-    expect(sessionStorage.getItem('homeoremedica.pendingMerge')).toBeNull()
+    expect(sessionStorage.getItem('HomeoRemedica.pendingMerge')).toBeNull()
     expect(mockState.signOut).toHaveBeenCalledTimes(1)
   })
 

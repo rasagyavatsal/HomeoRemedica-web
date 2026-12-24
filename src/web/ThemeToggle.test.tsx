@@ -19,7 +19,7 @@ describe('theme toggle', () => {
     await userEvent.click(screen.getByRole('button', { name: 'System theme' }))
     expect(root.dataset.theme).toBe('light')
     expect(root.classList.contains('dark')).toBe(false)
-    expect(localStorage.getItem('homeoremedica.theme')).toBe('light')
+    expect(localStorage.getItem('HomeoRemedica.theme')).toBe('light')
 
     await userEvent.click(screen.getByRole('button', { name: 'Light theme' }))
     expect(root.dataset.theme).toBe('dark')
@@ -27,19 +27,27 @@ describe('theme toggle', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Dark theme' }))
     expect(root.dataset.theme).toBeUndefined()
-    expect(localStorage.getItem('homeoremedica.theme')).toBeNull()
+    expect(localStorage.getItem('HomeoRemedica.theme')).toBeNull()
   })
 
   it('starts from the saved theme and syncs storage events across tabs', () => {
-    localStorage.setItem('homeoremedica.theme', 'dark')
+    localStorage.setItem('HomeoRemedica.theme', 'dark')
     render(<ThemeToggle />)
     expect(screen.getByRole('button', { name: 'Dark theme' })).toBeInTheDocument()
 
     act(() => {
-      window.dispatchEvent(new StorageEvent('storage', { key: 'homeoremedica.theme', newValue: 'light' }))
+      window.dispatchEvent(new StorageEvent('storage', { key: 'HomeoRemedica.theme', newValue: 'light' }))
     })
     expect(screen.getByRole('button', { name: 'Light theme' })).toBeInTheDocument()
     expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  it('migrates a legacy saved theme key on load', () => {
+    localStorage.setItem('homeoremedica.theme', 'dark')
+    render(<ThemeToggle />)
+    expect(screen.getByRole('button', { name: 'Dark theme' })).toBeInTheDocument()
+    expect(localStorage.getItem('HomeoRemedica.theme')).toBe('dark')
+    expect(localStorage.getItem('homeoremedica.theme')).toBeNull()
   })
 
   it('skips view transitions when a modal dialog is open', () => {
