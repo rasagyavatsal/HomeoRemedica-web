@@ -7,6 +7,13 @@
 * **corpus:** rename the source dataset to `dataset/corpus.json` and consolidate each release into
   one `corpus.sqlite` database with book-filtered retrieval.
 
+## [12.1.0](https://github.com/rasagyavatsal/homoeolm-web/compare/v12.0.0...v12.1.0) (2026-12-24)
+
+
+### Features
+
+* proxy Firebase Auth handler on homoeolm.pages.dev ([ea564b2](https://github.com/rasagyavatsal/homoeolm-web/commit/ea564b27de8ff752166e8adebefd4e6c5edcce15))
+
 ## [12.0.0](https://github.com/rasagyavatsal/homoeolm-web/compare/v11.6.0...v12.0.0) (2026-12-24)
 
 
