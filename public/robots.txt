@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /__/
 
-Sitemap: https://homoeolm.pages.dev/sitemap.xml
+Sitemap: https://homoeolm-app.web.app/sitemap.xml

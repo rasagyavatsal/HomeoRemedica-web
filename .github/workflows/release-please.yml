@@ -27,9 +27,10 @@ jobs:
     if: needs.release-please.outputs.release_created == 'true'
     permissions:
       contents: read
+      id-token: write
     uses: ./.github/workflows/deploy.yml
-    secrets: inherit
     with:
-      project: homoeolm
-      branch: main
+      project: homoeolm-app
+      workload_identity_provider: projects/469295265384/locations/global/workloadIdentityPools/github/providers/github
+      service_account: github-deployer@homoeolm-app.iam.gserviceaccount.com
       api_origin: https://homoeolm-469295265384.asia-south1.run.app

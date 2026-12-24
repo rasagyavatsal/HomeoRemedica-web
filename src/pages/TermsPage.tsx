@@ -76,7 +76,7 @@ export function TermsPage({ onNavigate }: TermsPageProps) {
             questions and 60 Deep analyses per billing period). Paid subscriptions are purchased and
             managed on{' '}
             <a href="/billing" onClick={handleLink('/billing')}>
-              homoeolm.pages.dev/billing
+              homoeolm-app.web.app/billing
             </a>{' '}
             through Dodo Payments, which acts as Merchant of Record and handles taxes, invoices and
             payment processing.

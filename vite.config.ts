@@ -20,19 +20,19 @@ const EXTRA_ROUTES: RouteMeta[] = [
     route: 'billing',
     title: 'Plans & Billing · HomoeoLM',
     description: 'Manage your HomoeoLM Free or Pro subscription.',
-    canonical: 'https://homoeolm.pages.dev/billing',
+    canonical: 'https://homoeolm-app.web.app/billing',
   },
   {
     route: 'privacy',
     title: 'Privacy Policy · HomoeoLM',
     description: 'Privacy Policy for HomoeoLM.',
-    canonical: 'https://homoeolm.pages.dev/privacy',
+    canonical: 'https://homoeolm-app.web.app/privacy',
   },
   {
     route: 'terms',
     title: 'Terms of Use · HomoeoLM',
     description: 'Terms of Use for HomoeoLM.',
-    canonical: 'https://homoeolm.pages.dev/terms',
+    canonical: 'https://homoeolm-app.web.app/terms',
   },
 ]
 
@@ -134,7 +134,9 @@ function routeHtmlPlugin(): Plugin {
             `<noscript><main style="max-width:42rem;margin:4rem auto;padding:0 1.5rem;line-height:1.6;"><h1>${title}</h1><p>${description}</p><p>Enable JavaScript to read the full ${heading} or <a href="/">return to HomoeoLM</a> · <a href="mailto:rasagyavatsal16@gmail.com">Contact</a>.</p></main></noscript>`,
           )
 
-        fs.writeFileSync(path.join(distDir, `${meta.route}.html`), html, 'utf8')
+        const outDir = path.join(distDir, meta.route)
+        fs.mkdirSync(outDir, { recursive: true })
+        fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf8')
       }
 
       fs.writeFileSync(path.join(distDir, '404.html'), buildNotFoundHtml(), 'utf8')

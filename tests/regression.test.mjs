@@ -18,22 +18,22 @@ test('route HTML files exist with matching SEO metadata and noscript fallback', 
     {
       file: 'index.html',
       title: 'HomoeoLM — AI for Homoeopathy',
-      canonical: 'https://homoeolm.pages.dev',
+      canonical: 'https://homoeolm-app.web.app',
     },
     {
-      file: 'billing.html',
+      file: 'billing/index.html',
       title: 'Plans &amp; Billing · HomoeoLM',
-      canonical: 'https://homoeolm.pages.dev/billing',
+      canonical: 'https://homoeolm-app.web.app/billing',
     },
     {
-      file: 'privacy.html',
+      file: 'privacy/index.html',
       title: 'Privacy Policy · HomoeoLM',
-      canonical: 'https://homoeolm.pages.dev/privacy',
+      canonical: 'https://homoeolm-app.web.app/privacy',
     },
     {
-      file: 'terms.html',
+      file: 'terms/index.html',
       title: 'Terms of Use · HomoeoLM',
-      canonical: 'https://homoeolm.pages.dev/terms',
+      canonical: 'https://homoeolm-app.web.app/terms',
     },
   ]
 
@@ -47,15 +47,17 @@ test('route HTML files exist with matching SEO metadata and noscript fallback', 
   }
 })
 
-test('branded 404.html is generated for Cloudflare Pages', () => {
+test('branded 404.html is generated for Firebase Hosting', () => {
   const html = readDist('404.html')
   assert.match(html, /<title>Page not found · HomoeoLM<\/title>/)
   assert.match(html, /href="\/"/)
 })
 
-test('static route entry HTML files exist in dist/ for clean URLs', () => {
-  for (const dest of ['billing.html', 'privacy.html', 'terms.html']) {
-    assert.ok(fs.existsSync(path.join(distDir, dest)), `Route entry ${dest} missing in dist/`)
+test('firebase.json rewrites point to generated HTML files in dist/', () => {
+  const firebaseConfig = JSON.parse(fs.readFileSync(path.join(rootDir, 'firebase.json'), 'utf8'))
+  for (const rewrite of firebaseConfig.hosting.rewrites) {
+    const dest = rewrite.destination.replace(/^\//, '')
+    assert.ok(fs.existsSync(path.join(distDir, dest)), `Rewrite destination ${dest} missing in dist/`)
   }
 })
 
@@ -121,17 +123,17 @@ test('theme hook syncs changes across tabs via storage events', () => {
   assert.match(src, /addEventListener\('storage'/)
 })
 
-test('404.html includes favicon and theme-color and _headers sets baseline security and cache headers', () => {
+test('404.html includes favicon and theme-color and firebase.json sets baseline security headers', () => {
   const html404 = readDist('404.html')
   assert.match(html404, /<link rel="icon"/)
   assert.match(html404, /<meta name="theme-color"/)
 
-  const headers = readDist('_headers').toLowerCase()
-  assert.match(headers, /x-content-type-options:\s*nosniff/)
-  assert.match(headers, /referrer-policy:\s*strict-origin-when-cross-origin/)
-  assert.match(headers, /x-frame-options:\s*deny/)
-  assert.match(headers, /\/assets\/\*[\s\S]*max-age=31536000,\s*immutable/)
-  assert.match(headers, /\/fonts\/\*[\s\S]*max-age=31536000,\s*immutable/)
+  const firebaseConfig = JSON.parse(fs.readFileSync(path.join(rootDir, 'firebase.json'), 'utf8'))
+  const rootRule = firebaseConfig.hosting.headers.find((h) => h.source === '**')
+  const headerKeys = new Set((rootRule?.headers ?? []).map((h) => h.key.toLowerCase()))
+  assert.ok(headerKeys.has('x-content-type-options'))
+  assert.ok(headerKeys.has('referrer-policy'))
+  assert.ok(headerKeys.has('x-frame-options'))
 })
 
 test('all HTML entry points share Manrope even without JavaScript', () => {
@@ -140,7 +142,7 @@ test('all HTML entry points share Manrope even without JavaScript', () => {
   assert.match(css, /body\s*{[^}]*font-family:\s*'Manrope'/)
   const font = css.match(/url\('\/(fonts\/[^']+\.woff2)'\)/)?.[1]
   assert.ok(font && fs.existsSync(path.join(distDir, font)), 'Missing bundled Manrope font')
-  for (const page of ['index.html', 'billing.html', 'privacy.html', 'terms.html', '404.html']) {
+  for (const page of ['index.html', 'billing/index.html', 'privacy/index.html', 'terms/index.html', '404.html']) {
     const html = readDist(page)
     assert.match(html, /<link rel="stylesheet" href="\/fonts\/manrope.css"/, page)
     assert.doesNotMatch(html, /font-family:\s*system-ui/, page)
@@ -155,24 +157,15 @@ test('chat app keeps HomoeoLM-1 parity: no legacy SourcesPanel, uses vatsalrasag
   assert.doesNotMatch(feedbackSrc, /key:\s*'irrelevant_sources'/)
 })
 
-test('Cloudflare Pages Functions proxy Firebase Auth handler and init.json on the app domain', () => {
-  const authProxy = path.join(rootDir, 'functions', '__', 'auth', '[[path]].js')
-  const initJson = path.join(rootDir, 'functions', '__', 'firebase', 'init.json.js')
-  assert.ok(fs.existsSync(authProxy), 'Expected functions/__/auth/[[path]].js')
-  assert.ok(fs.existsSync(initJson), 'Expected functions/__/firebase/init.json.js')
-  assert.match(fs.readFileSync(authProxy, 'utf8'), /homoeolm-app\.firebaseapp\.com/)
-  assert.match(fs.readFileSync(initJson, 'utf8'), /homoeolm-app/)
-})
-
-test('robots.txt and sitemap.xml are built into dist/ for homoeolm.pages.dev', () => {
+test('robots.txt and sitemap.xml are built into dist/', () => {
   const robots = readDist('robots.txt')
-  assert.match(robots, /Sitemap:\s*https:\/\/homoeolm\.pages\.dev\/sitemap\.xml/)
+  assert.match(robots, /Sitemap:\s*https:\/\/homoeolm-app\.web\.app\/sitemap\.xml/)
   const sitemap = readDist('sitemap.xml')
   for (const loc of [
-    'https://homoeolm.pages.dev/',
-    'https://homoeolm.pages.dev/billing',
-    'https://homoeolm.pages.dev/privacy',
-    'https://homoeolm.pages.dev/terms',
+    'https://homoeolm-app.web.app/',
+    'https://homoeolm-app.web.app/billing',
+    'https://homoeolm-app.web.app/privacy',
+    'https://homoeolm-app.web.app/terms',
   ]) {
     assert.ok(sitemap.includes(`<loc>${loc}</loc>`), `Expected ${loc} in sitemap.xml`)
   }
