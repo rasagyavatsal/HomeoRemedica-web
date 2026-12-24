@@ -1,16 +1,18 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useId, useRef } from 'react'
 
 import { CloseIcon } from './icons.tsx'
 
 interface DialogProps {
   title: string
   description?: ReactNode
-  onClose: () => void
+  /** When omitted, the dialog is mandatory and cannot be closed via button, backdrop, or Escape. */
+  onClose?: (() => void) | undefined
   children: ReactNode
 }
 
 /** A modal dialog, open while it is rendered. */
 export function Dialog({ title, description, onClose, children }: DialogProps) {
+  const titleId = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const close = useRef(onClose)
   useEffect(() => {
@@ -20,18 +22,26 @@ export function Dialog({ title, description, onClose, children }: DialogProps) {
   useEffect(() => {
     const element = dialog.current
     if (!element) return
-    element.showModal()
+    if (!element.open) element.showModal()
     // Opening focuses the first control, the close button; React's autoFocus ran before the dialog could take focus.
     element.querySelector<HTMLElement>('[data-autofocus]')?.focus()
-    // Escape closes the dialog natively; report it so the parent stops rendering it.
+    // Escape closes the dialog natively; block it when mandatory, otherwise report it to the parent.
     const onCancel = (event: Event) => {
       event.preventDefault()
-      close.current()
+      close.current?.()
+    }
+    // Chromium's CloseWatcher can force-close after rapid Escape presses; re-open mandatory dialogs.
+    const onNativeClose = () => {
+      if (!close.current && element.isConnected && !element.open) {
+        element.showModal()
+      }
     }
     element.addEventListener('cancel', onCancel)
+    element.addEventListener('close', onNativeClose)
     return () => {
       element.removeEventListener('cancel', onCancel)
-      element.close()
+      element.removeEventListener('close', onNativeClose)
+      if (element.open) element.close()
     }
   }, [])
 
@@ -39,15 +49,19 @@ export function Dialog({ title, description, onClose, children }: DialogProps) {
     <dialog
       ref={dialog}
       className="dialog"
-      aria-labelledby="dialog-title"
-      onClick={(event) => event.target === event.currentTarget && onClose()}
+      aria-labelledby={titleId}
+      onClick={(event) => {
+        if (onClose && event.target === event.currentTarget) onClose()
+      }}
     >
       <div className="dialog-body">
         <header className="dialog-header">
-          <h2 id="dialog-title">{title}</h2>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            <CloseIcon />
-          </button>
+          <h2 id={titleId}>{title}</h2>
+          {onClose && (
+            <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
+              <CloseIcon />
+            </button>
+          )}
         </header>
         {description && <p className="dialog-description">{description}</p>}
         {children}

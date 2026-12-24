@@ -1,4 +1,4 @@
-import { type FormEvent, type KeyboardEvent, type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react'
+import { type FormEvent, type KeyboardEvent, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react'
 
 import type { ChatMode } from './contracts.ts'
 import { ArrowUpIcon, CheckIcon, StopIcon } from './icons.tsx'
@@ -43,6 +43,10 @@ export function Composer({
   ref,
 }: ComposerProps) {
   const field = useRef<HTMLTextAreaElement>(null)
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+  }, [])
   useImperativeHandle(ref, () => ({ focus: () => field.current?.focus() }), [])
 
   // Grow with the text, up to the height the stylesheet allows.
@@ -83,7 +87,9 @@ export function Composer({
         maxLength={MAX_QUESTION_CHARS}
         placeholder={compact ? 'Ask about a remedy or symptom…' : 'Ask about a remedy, symptom or principle…'}
         onChange={(event) => onDraftChange(event.target.value.slice(0, MAX_QUESTION_CHARS))}
-        onFocus={onFocus}
+        onFocus={() => {
+          if (mounted.current) onFocus?.()
+        }}
         onKeyDown={onKeyDown}
         autoFocus
       />

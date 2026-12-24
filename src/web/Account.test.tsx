@@ -63,7 +63,7 @@ vi.mock('./auth.ts', async (original) => ({
       sendVerification: async () => {
         fake.verificationsSent++
       },
-      refresh: async () => {},
+      refresh: async () => Boolean(fake.account?.verified),
       resetPassword: async () => {},
       signOut: async () => {
         fake.pendingMerge = null
@@ -186,16 +186,57 @@ beforeEach(() => {
   fake.anonSignIns = 0
 })
 
-it('opens sign-in before the reference notice on first visit for a signed-out user', async () => {
+it('blocks signed-out users on a non-dismissible sign-in dialog and shows the reference notice only after sign-in', async () => {
   localStorage.removeItem(NOTICE_KEY)
   serve()
   render(<App />)
 
   const dialog = await initialSignInDialog()
+  expect(within(dialog).queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: 'Your question' })).not.toBeInTheDocument()
   expect(screen.queryByRole('dialog', { name: 'Historical reference only' })).not.toBeInTheDocument()
 
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+  // Escape and backdrop clicks cannot dismiss the mandatory sign-in gate.
+  await userEvent.keyboard('{Escape}')
+  await userEvent.click(dialog)
+  expect(screen.getByRole('dialog', { name: 'Sign in' })).toBeInTheDocument()
+
+  await userEvent.type(within(dialog).getByLabelText('Email'), 'alice@example.com')
+  await userEvent.type(within(dialog).getByLabelText('Password'), 'secret123')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Sign in' }))
+
   expect(await screen.findByRole('dialog', { name: 'Historical reference only' })).toBeInTheDocument()
+})
+
+it('blocks anonymous sessions on the mandatory sign-in dialog and merges legacy chats on sign-in', async () => {
+  fake.account = GUEST_ANON
+  await new LocalLibrary().save({
+    id: 'local-1',
+    title: 'Saved before signing in',
+    updatedAt: 1,
+    messages: [
+      { id: 0, role: 'user', content: 'Saved before signing in' },
+      { id: 1, role: 'assistant', content: 'Answer.' },
+    ],
+    history: [],
+  })
+  const { store, requests } = serve()
+  render(<App />)
+
+  const dialog = await initialSignInDialog()
+  expect(within(dialog).queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: 'Your question' })).not.toBeInTheDocument()
+
+  await userEvent.type(within(dialog).getByLabelText('Email'), 'alice@example.com')
+  await userEvent.type(within(dialog).getByLabelText('Password'), 'secret123')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Sign in' }))
+
+  expect(await screen.findByRole('button', { name: 'alice@example.com' })).toBeInTheDocument()
+  await waitFor(() => expect(requests).toContain('POST /api/account/merge'))
+  expect(store.get('alice')?.get('local-1')?.title).toBe('Saved before signing in')
+  expect(await within(sidebar()).findByRole('button', { name: 'Saved before signing in' })).toBeInTheDocument()
+  expect(await new LocalLibrary().list()).toEqual([])
+  expect(fake.anonSignIns).toBe(0)
 })
 
 it('personalizes the greeting with the signed-in reader name', async () => {
@@ -211,33 +252,6 @@ it('personalizes the greeting with the signed-in reader name', async () => {
 
   const expected = `${salutationAt(new Date().getHours())}, Rasagya`
   expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(expected)
-})
-
-it('moves local chats into an anonymous session and merges guest chats on sign-in', async () => {
-  await new LocalLibrary().save({
-    id: 'local-1',
-    title: 'Saved before signing in',
-    updatedAt: 1,
-    messages: [
-      { id: 0, role: 'user', content: 'Saved before signing in' },
-      { id: 1, role: 'assistant', content: 'Answer.' },
-    ],
-    history: [],
-  })
-  const { store, requests } = serve()
-  render(<App />)
-
-  await waitFor(() => expect(fake.anonSignIns).toBe(1))
-  const dialog = await initialSignInDialog()
-  await userEvent.type(within(dialog).getByLabelText('Email'), 'alice@example.com')
-  await userEvent.type(within(dialog).getByLabelText('Password'), 'secret123')
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Sign in' }))
-
-  expect(await screen.findByRole('button', { name: 'alice@example.com' })).toBeInTheDocument()
-  await waitFor(() => expect(requests).toContain('POST /api/account/merge'))
-  expect(store.get('alice')?.get('local-1')?.title).toBe('Saved before signing in')
-  expect(await within(sidebar()).findByRole('button', { name: 'Saved before signing in' })).toBeInTheDocument()
-  expect(await new LocalLibrary().list()).toEqual([])
 })
 
 it('saves answers to the account and reopens them', async () => {
@@ -270,8 +284,18 @@ it('shows plan usage and billing links when billing is enabled', async () => {
   expect(screen.getByRole('menu').querySelectorAll('a[href="/billing"]')).toHaveLength(1)
 })
 
-it('keeps chats on this device until a new account’s email is verified', async () => {
-  const { store } = serve({ chat: [() => answerStream('Kept answer.', [], 'Kept?')] })
+it('keeps newly created unverified accounts on a non-dismissible verification screen until verified', async () => {
+  await new LocalLibrary().save({
+    id: 'legacy-1',
+    title: 'Legacy chat',
+    updatedAt: 1,
+    messages: [
+      { id: 0, role: 'user', content: 'Legacy chat' },
+      { id: 1, role: 'assistant', content: 'Answer.' },
+    ],
+    history: [],
+  })
+  const { store } = serve()
   render(<App />)
 
   const dialog = await initialSignInDialog()
@@ -280,22 +304,40 @@ it('keeps chats on this device until a new account’s email is verified', async
   await userEvent.type(within(dialog).getByLabelText('Password'), 'secret123')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Create an account' }))
 
-  expect(await screen.findByText(/Verify your email address to sync your chats/)).toBeInTheDocument()
+  const verify = await screen.findByRole('dialog', { name: 'Verify your email' })
+  expect(within(verify).queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: 'Your question' })).not.toBeInTheDocument()
   expect(fake.verificationsSent).toBe(1)
-  await userEvent.type(screen.getByRole('textbox', { name: 'Your question' }), 'Kept?{Enter}')
-  await screen.findByText('Kept answer.')
-  await waitFor(async () => expect(await new LocalLibrary().list()).toHaveLength(1))
 
-  await userEvent.click(screen.getByRole('button', { name: 'alice@example.com' }))
-  await userEvent.click(screen.getByRole('menuitem', { name: 'Resend verification email' }))
-  expect(await screen.findByText('A new verification link was sent to alice@example.com.')).toBeInTheDocument()
+  await userEvent.click(within(verify).getByRole('button', { name: 'I verified my email' }))
+  expect(await within(verify).findByRole('status')).toHaveTextContent('not verified yet')
+
+  await userEvent.click(within(verify).getByRole('button', { name: 'Resend verification email' }))
+  expect(await within(verify).findByRole('status')).toHaveTextContent(
+    'A new verification link was sent to alice@example.com.',
+  )
   expect(fake.verificationsSent).toBe(2)
 
   act(() => fake.set(ALICE))
 
-  expect(await within(sidebar()).findByRole('button', { name: 'Kept?' })).toBeInTheDocument()
-  await waitFor(() => expect([...(store.get('alice')?.values() ?? [])].map((chat) => chat.title)).toEqual(['Kept?']))
+  expect(await within(sidebar()).findByRole('button', { name: 'Legacy chat' })).toBeInTheDocument()
+  await waitFor(() => expect([...(store.get('alice')?.values() ?? [])].map((chat) => chat.title)).toEqual(['Legacy chat']))
   expect(await new LocalLibrary().list()).toEqual([])
+})
+
+it('lets an unverified account delete itself from the verification screen', async () => {
+  fake.account = { uid: 'alice', email: 'alice@example.com', name: null, verified: false, anonymous: false }
+  const { requests } = serve()
+  render(<App />)
+
+  const verify = await screen.findByRole('dialog', { name: 'Verify your email' })
+  await userEvent.click(within(verify).getByRole('button', { name: 'Delete account…' }))
+  const confirm = await screen.findByRole('dialog', { name: 'Delete your account?' })
+  await userEvent.click(within(confirm).getByRole('button', { name: 'Delete account' }))
+
+  const signIn = await initialSignInDialog()
+  expect(within(signIn).getByRole('status')).toHaveTextContent('Your account and its chats were deleted.')
+  expect(requests).toContain('DELETE /api/account')
 })
 
 it('rates answers without Irrelevant sources and clears comment when rating flips', async () => {
@@ -335,18 +377,29 @@ it('rates answers without Irrelevant sources and clears comment when rating flip
   )
 })
 
-it('allows anonymous guest sessions to rate answers through silent anonymous auth', async () => {
-  const { feedback } = serve({ chat: [() => answerStream('Guest answer.', [], 'Guest?')] })
+it('fails closed when /api/config fails instead of entering guest mode', async () => {
+  let calls = 0
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const path = String(input)
+    if (path === '/api/config') {
+      calls++
+      if (calls === 1) return json({ detail: 'unavailable' }, 500)
+      return json({
+        auth: { apiKey: 'key', authDomain: 'x.firebaseapp.com', projectId: 'x' },
+        minAndroidVersionCode: 0,
+        billingEnabled: false,
+      })
+    }
+    return json({ detail: 'Not Found' }, 404)
+  })
   render(<App />)
-  const dialog = await initialSignInDialog()
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
-  await screen.findByRole('button', { name: 'Guest' })
-  await userEvent.type(screen.getByRole('textbox', { name: 'Your question' }), 'Guest?{Enter}')
-  await screen.findByText('Guest answer.')
 
-  const answer = screen.getByRole('group', { name: 'Rate this answer' })
-  await userEvent.click(within(answer).getByRole('button', { name: 'Helpful' }))
-  await waitFor(() => expect(feedback.size).toBe(1))
+  const errorDialog = await screen.findByRole('dialog', { name: 'Could not connect' })
+  expect(within(errorDialog).queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: 'Your question' })).not.toBeInTheDocument()
+
+  await userEvent.click(within(errorDialog).getByRole('button', { name: 'Try again' }))
+  expect(await initialSignInDialog()).toBeInTheDocument()
 })
 
 it('undoes a rating that could not be saved', async () => {
@@ -365,7 +418,7 @@ it('undoes a rating that could not be saved', async () => {
   expect(helpful).toHaveAttribute('aria-pressed', 'false')
 })
 
-it('signs out to a fresh chat', async () => {
+it('signs out back to the mandatory sign-in screen', async () => {
   fake.account = ALICE
   serve({ chat: [() => answerStream('Private answer.')] })
   render(<App />)
@@ -376,8 +429,9 @@ it('signs out to a fresh chat', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'alice@example.com' }))
   await userEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
 
-  expect(await screen.findByRole('button', { name: 'Guest' })).toBeInTheDocument()
+  expect(await initialSignInDialog()).toBeInTheDocument()
   expect(screen.queryByText('Private answer.')).not.toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: 'Your question' })).not.toBeInTheDocument()
 })
 
 it('does not leak an unsaved guest pending answer into a newly signed-in account', async () => {
@@ -421,7 +475,8 @@ it('deletes the account after confirmation with subscription warning', async () 
   expect(within(dialog).getByText(/active subscription/i)).toBeInTheDocument()
   await userEvent.click(within(dialog).getByRole('button', { name: 'Delete account' }))
 
-  expect(await screen.findByText('Your account and its chats were deleted.')).toBeInTheDocument()
+  const signIn = await initialSignInDialog()
+  expect(within(signIn).getByRole('status')).toHaveTextContent('Your account and its chats were deleted.')
   expect(requests).toContain('DELETE /api/account')
 })
 
@@ -465,7 +520,8 @@ it('keeps chats on this device when the server has no accounts', async () => {
   })
   render(<App />)
 
-  expect(await within(sidebar()).findByText('Your chats will appear here.')).toBeInTheDocument()
+  const nav = await screen.findByRole('navigation', { name: 'Chats' })
+  expect(await within(nav).findByText('Your chats will appear here.')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Guest' }))
   expect(screen.getByRole('menuitem', { name: 'Privacy Policy' })).toBeInTheDocument()
   expect(screen.queryByRole('menuitem', { name: 'Sign in to sync chats' })).not.toBeInTheDocument()

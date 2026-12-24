@@ -34,7 +34,7 @@ function serve({ chat = [] as Route[] }: { chat?: Route[] } = {}) {
 }
 
 async function ask(question: string) {
-  await userEvent.type(screen.getByRole('textbox', { name: 'Your question' }), `${question}{Enter}`)
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Your question' }), `${question}{Enter}`)
 }
 
 beforeEach(() => {
@@ -54,7 +54,7 @@ describe('asking', () => {
     })
     render(<App />)
 
-    expect(screen.getByText('HomeoLM-1')).toBeInTheDocument()
+    expect(await screen.findByText('HomeoLM-1')).toBeInTheDocument()
     expect(await screen.findByText('Your chats will appear here.')).toBeInTheDocument()
     expect(warmups()).toBe(0)
 
@@ -86,12 +86,12 @@ describe('asking', () => {
     ])
   })
 
-  it('greets an empty chat for the time of day', () => {
+  it('greets an empty chat for the time of day', async () => {
     serve()
     render(<App />)
 
     const hour = new Date().getHours()
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(salutationAt(hour))
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(salutationAt(hour))
   })
 
   it('shows a failure and asks again on request', async () => {

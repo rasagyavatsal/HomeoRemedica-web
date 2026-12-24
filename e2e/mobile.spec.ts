@@ -1,7 +1,10 @@
-import { ask, expect, openApp, test } from './fixtures.ts'
+import { accountButton, openSignedIn, type TestUser } from './accounts.ts'
+import { ask, expect, test } from './fixtures.ts'
 
-test.beforeEach(async ({ page }) => {
-  await openApp(page)
+let user: TestUser
+
+test.beforeEach(async ({ page, request }) => {
+  user = await openSignedIn(page, request)
 })
 
 test('opens the chats as a drawer', async ({ page }) => {
@@ -32,7 +35,7 @@ test('opens a chat from the drawer and starts a new one from the top bar', async
 
 test('opens Settings with appearance picker on mobile', async ({ page }) => {
   await page.getByRole('button', { name: 'Open chats' }).click()
-  await page.getByRole('button', { name: 'Guest' }).click()
+  await accountButton(page, user.email).click()
   const dialog = page.getByRole('dialog', { name: 'Settings' })
   await expect(dialog).toBeVisible()
   await dialog.getByRole('radio', { name: 'Dark' }).click()

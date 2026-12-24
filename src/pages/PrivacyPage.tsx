@@ -28,9 +28,8 @@ export function PrivacyPage() {
               holds these; we never see your password.
             </li>
             <li>
-              <strong>Chats.</strong> Your questions and the answers are saved to your account, or
-              to an anonymous session on our servers when you use the app without signing in. If
-              you sign in later, your anonymous session moves into your account.
+              <strong>Chats.</strong> Your questions and the answers are saved to your account so
+              they stay in sync across devices.
             </li>
             <li>
               <strong>Ratings.</strong> When you rate an answer, we keep the question, the answer,
@@ -85,6 +84,9 @@ export function PrivacyPage() {
           <p>
             Until you delete it. Deleting a chat removes it. Deleting all chats removes your chats
             and ratings. Deleting your account removes your chats, your ratings and your sign-in.
+            To prevent monthly allowance abuse if an account is deleted and recreated, we retain a
+            one-way cryptographic hash of the normalized email address alongside that calendar
+            month&apos;s usage count without storing the email address itself.
           </p>
 
           <h2>Your rights</h2>

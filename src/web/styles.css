@@ -834,6 +834,16 @@
   gap: var(--space-xs);
 }
 
+.hr-chat .dialog-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.hr-chat .text-button-danger {
+  color: var(--color-danger);
+}
+
 .hr-chat .form {
   display: flex;
   flex-direction: column;

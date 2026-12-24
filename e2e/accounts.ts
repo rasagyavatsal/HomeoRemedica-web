@@ -55,11 +55,11 @@ export async function emailedLink(
   return link!
 }
 
-/** Open the sign-in dialog from the sidebar. */
+/** Wait for the mandatory sign-in dialog to be open. */
 export async function openSignIn(page: Page) {
-  await page.getByRole('button', { name: 'Guest' }).click()
-  await page.getByRole('menu', { name: 'Account' }).getByRole('menuitem', { name: 'Sign in to sync chats' }).click()
-  return page.getByRole('dialog')
+  const dialog = page.getByRole('dialog', { name: 'Sign in' })
+  await expect(dialog).toBeVisible()
+  return dialog
 }
 
 export async function signIn(page: Page, { email, password }: TestUser): Promise<void> {
@@ -68,8 +68,16 @@ export async function signIn(page: Page, { email, password }: TestUser): Promise
   await dialog.getByLabel('Password').fill(password)
   await dialog.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(dialog).toBeHidden()
-  await expect(accountButton(page, email)).toBeVisible()
+  await expect(page.getByLabel('Your question')).toBeVisible()
   await chatsLoaded(page)
+}
+
+/** Open the app and sign into a newly created verified account. */
+export async function openSignedIn(page: Page, request: APIRequestContext): Promise<TestUser> {
+  const user = await createUser(request)
+  await page.goto('/')
+  await signIn(page, user)
+  return user
 }
 
 /** The signed-in account in the sidebar, which opens its menu. */

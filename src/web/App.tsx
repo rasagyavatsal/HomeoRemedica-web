@@ -5,15 +5,15 @@ import type { BillingStatus, ChatSummary, ClientConfig } from './contracts.ts'
 import { AccountControls } from './AccountControls.tsx'
 import { errorMessage, getJson, warmup } from './api.ts'
 import { type Account, type AuthClient, authErrorMessage, connectAuth } from './auth.ts'
-import { AuthDialog } from './AuthDialog.tsx'
+import { AuthDialog, VerifyEmailDialog } from './AuthDialog.tsx'
 import { Composer, type ComposerHandle } from './Composer.tsx'
 import { type Conversation, type Message, newConversation } from './conversation.ts'
+import { Dialog } from './Dialog.tsx'
 import { CloseIcon, MenuIcon, NewChatIcon } from './icons.tsx'
 import {
   AccountLibrary,
   type ChatLibrary,
   LocalLibrary,
-  UnverifiedLibrary,
   isRatingClient,
   moveIntoAccount,
   openChat,
@@ -28,7 +28,6 @@ import { Welcome } from './Welcome.tsx'
 import './tokens.css'
 import './styles.css'
 
-const VERIFY_NOTICE = 'Verify your email address to sync your chats. The link is in your inbox.'
 const MODEL_NAME = 'HomeoLM-1'
 
 type SessionKind = 'guest' | 'anonymous' | 'unverified' | 'verified'
@@ -64,7 +63,8 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
   const [library, setLibrary] = useState<ChatLibrary | null>(null)
   const [billingEnabled, setBillingEnabled] = useState(false)
   const [billing, setBilling] = useState<BillingStatus | null>(null)
-  const [signingIn, setSigningIn] = useState(false)
+  const [configError, setConfigError] = useState(false)
+  const [configAttempt, setConfigAttempt] = useState(0)
   const [notice, setNotice] = useState<NoticeState | null>(null)
   const [workspaceKey, setWorkspaceKey] = useState(0)
   const deletedRef = useRef<DeletedChat | null>(null)
@@ -106,16 +106,17 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
       })
   }, [])
 
-  // Accounts are optional: without them, or if they fail to load, chats stay in this browser.
+  // Fail closed when `/api/config` cannot be reached so sign-in cannot be bypassed by blocking config.
   useEffect(() => {
     let active = true
     let unsubscribe = () => {}
-    let prompted = false
+    setConfigError(false)
     getJson<ClientConfig>('/api/config')
       .then(async ({ auth: config, billingEnabled: billed }) => {
         if (!active) return
         setBillingEnabled(Boolean(billed))
         if (!config) {
+          setAuth(null)
           setAccount(null)
           return
         }
@@ -125,25 +126,20 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
         unsubscribe = client.subscribe((next) => {
           if (!active) return
           setAccount(next)
-          if (!prompted) {
-            prompted = true
-            if (!next || next.anonymous) setSigningIn(true)
-          }
         })
       })
-      .catch(() => active && setAccount(null))
+      .catch(() => {
+        if (!active) return
+        setConfigError(true)
+      })
     return () => {
       active = false
       unsubscribe()
     }
-  }, [])
+  }, [configAttempt])
 
   const createRemote = useCallback(
-    (client: AuthClient) =>
-      new AccountLibrary(() => client.token(), {
-        hasSession: () => accountRef.current != null,
-        ensureSession: () => client.signInAnonymously(),
-      }),
+    (client: AuthClient) => new AccountLibrary(() => client.token()),
     [],
   )
 
@@ -183,41 +179,14 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
     let active = true
 
     const apply = async () => {
-      if (session.kind === 'guest') {
+      if (session.kind === 'guest' || session.kind === 'anonymous') {
         const fresh = from?.kind === 'verified' || from?.kind === 'unverified'
         if (fresh) {
           openChat.set(null)
           pendingAnswer.clear()
           setWorkspaceKey((key) => key + 1)
         }
-        if (local.all().length > 0) {
-          setLibrary(null)
-          try {
-            await auth.signInAnonymously()
-            // Starting an anonymous session emits session.kind === 'anonymous', which moves local chats.
-            return
-          } catch {
-            if (active) setLibrary(local)
-            return
-          }
-        }
-        if (active) setLibrary(createRemote(auth))
-        return
-      }
-
-      if (session.kind === 'anonymous') {
-        const hasLocal = local.all().length > 0
-        if (from?.kind === 'guest' && !hasLocal) return
-        const remote = createRemote(auth)
-        if (hasLocal) {
-          setLibrary(null)
-          const failed = await moveIntoAccount(local, remote)
-          if (!active) return
-          if (failed) {
-            notify(`${failed === 1 ? 'One chat' : `${failed} chats`} on this device could not be moved into your account.`)
-          }
-        }
-        if (active) setLibrary(remote)
+        if (active) setLibrary(null)
         return
       }
 
@@ -230,16 +199,12 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
           }
           setWorkspaceKey((key) => key + 1)
         }
-        if (active) setLibrary(new UnverifiedLibrary(local, createRemote(auth)))
+        if (active) setLibrary(null)
         return
       }
 
       // session.kind === 'verified'
       const pendingMerge = auth.pendingMergeToken()
-      const hasLocal = local.all().length > 0
-      if (from?.kind === 'anonymous' && from.uid === session.uid && !pendingMerge && !hasLocal) {
-        return
-      }
       const switchedAccount = from !== null && from.uid !== session.uid
       if (switchedAccount) {
         const pendingId = pendingAnswer.get()?.id
@@ -279,11 +244,10 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
     }
   }, [account, auth, createRemote, local, notify])
 
-  // Notify when an email/password account is still unverified, and refresh when returning to this tab.
+  // Automatically re-check verification when returning to this tab.
   const unverifiedUid = account && !account.anonymous && !account.verified ? account.uid : undefined
   useEffect(() => {
     if (!unverifiedUid || !auth) return
-    notify(VERIFY_NOTICE)
     const check = () => {
       if (document.visibilityState === 'visible') auth.refresh().catch(() => {})
     }
@@ -293,7 +257,7 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
       document.removeEventListener('visibilitychange', check)
       window.removeEventListener('focus', check)
     }
-  }, [unverifiedUid, auth, notify])
+  }, [unverifiedUid, auth])
 
   // Refresh billing status whenever a verified user signs in or returns to this tab.
   const verifiedUid = account && !account.anonymous && account.verified ? account.uid : undefined
@@ -364,38 +328,68 @@ export default function App({ onNavigate }: ChatAppProps = {}) {
     setRestoreSignal((count) => count + 1)
   }, [])
 
+  const mustSignIn = Boolean(auth && account !== undefined && (account === null || account.anonymous))
+  const mustVerify = Boolean(auth && account && !account.anonymous && !account.verified)
+  const authLoading = !configError && account === undefined
+  const gated = configError || authLoading || mustSignIn || mustVerify
+
   return (
     <div className="hr-chat">
-      <Workspace
-        key={workspaceKey}
-        library={library}
-        drawer={drawer}
-        notify={notify}
-        deletedRef={deletedRef}
-        restoreSignal={restoreSignal}
-        getToken={getToken}
-        onComposerFocus={warmOnFocus}
-        onAnswerSettled={refreshBilling}
-        onSignIn={auth ? () => setSigningIn(true) : undefined}
-        onOpenBilling={onNavigate ? () => onNavigate('/billing') : undefined}
-        userName={account && !account.anonymous ? account.name : null}
-        account={
-          <AccountControls
-            account={account}
-            billing={billing}
-            billingEnabled={billingEnabled}
-            compact={drawer}
-            onNavigate={onNavigate}
-            onSignIn={auth ? () => setSigningIn(true) : undefined}
-            onSignOut={signOut}
-            onResendVerification={resendVerification}
-            onDeleteAccount={deleteAccount}
-          />
-        }
-      />
-      {signingIn && auth && <AuthDialog auth={auth} onClose={() => setSigningIn(false)} />}
-      {account !== undefined && !signingIn && <PractitionerNotice />}
-      {notice && (
+      {!gated && (
+        <Workspace
+          key={workspaceKey}
+          library={library}
+          drawer={drawer}
+          notify={notify}
+          deletedRef={deletedRef}
+          restoreSignal={restoreSignal}
+          getToken={getToken}
+          onComposerFocus={warmOnFocus}
+          onAnswerSettled={refreshBilling}
+          onSignIn={auth ? signOut : undefined}
+          onOpenBilling={onNavigate ? () => onNavigate('/billing') : undefined}
+          userName={account && !account.anonymous ? account.name : null}
+          account={
+            <AccountControls
+              account={account}
+              billing={billing}
+              billingEnabled={billingEnabled}
+              compact={drawer}
+              onNavigate={onNavigate}
+              onSignIn={undefined}
+              onSignOut={signOut}
+              onResendVerification={resendVerification}
+              onDeleteAccount={deleteAccount}
+            />
+          }
+        />
+      )}
+      {configError && (
+        <Dialog
+          title="Could not connect"
+          description="HomeoRemedica could not load account settings. Check your connection and try again."
+        >
+          <button
+            type="button"
+            className="button button-primary button-block"
+            onClick={() => setConfigAttempt((attempt) => attempt + 1)}
+            data-autofocus
+          >
+            Try again
+          </button>
+        </Dialog>
+      )}
+      {mustSignIn && auth && <AuthDialog auth={auth} notice={notice?.text} />}
+      {mustVerify && auth && account && (
+        <VerifyEmailDialog
+          email={account.email}
+          auth={auth}
+          onSignOut={signOut}
+          onDeleteAccount={deleteAccount}
+        />
+      )}
+      {!gated && <PractitionerNotice />}
+      {!gated && notice && (
         <div className="toast" role="alert">
           <p>{notice.text}</p>
           {notice.restorable && (

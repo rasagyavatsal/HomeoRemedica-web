@@ -1,8 +1,9 @@
-import { ask, expect, openApp, replies, test, unique } from './fixtures.ts'
+import { openSignedIn } from './accounts.ts'
+import { ask, expect, replies, test, unique } from './fixtures.ts'
 import { CHAT_LIMIT, FAIL_ONCE, SLOW, SUMMARY_PREFIX } from '../../HomeoRemedica-server/e2e/scenario.ts'
 
-test.beforeEach(async ({ page }) => {
-  await openApp(page)
+test.beforeEach(async ({ page, request }) => {
+  await openSignedIn(page, request)
 })
 
 test('streams a HomeoLM-1 answer in Fast and Deep modes with report and copy actions', async ({ page }) => {

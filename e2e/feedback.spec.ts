@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 
-import { askAndSave, createUser, signIn } from './accounts.ts'
-import { ask, expect, openApp, replies, test } from './fixtures.ts'
+import { askAndSave, openSignedIn } from './accounts.ts'
+import { expect, replies, test } from './fixtures.ts'
 
 /** Run `action`, and wait until the rating it sends is saved. */
 async function rated(page: Page, action: () => Promise<void>): Promise<void> {
@@ -12,20 +12,8 @@ async function rated(page: Page, action: () => Promise<void>): Promise<void> {
   expect((await saved).ok()).toBe(true)
 }
 
-test.beforeEach(async ({ page }) => {
-  await openApp(page)
-})
-
-test('lets guests rate answers through silent anonymous auth', async ({ page }) => {
-  await ask(page, 'restless legs')
-  await expect(replies(page).last()).toContainText("Kent's Repertory")
-  const rating = replies(page).last().getByRole('group', { name: 'Rate this answer' })
-  await rated(page, () => rating.getByRole('button', { name: 'Helpful' }).click())
-  await expect(rating.getByRole('button', { name: 'Helpful' })).toHaveAttribute('aria-pressed', 'true')
-})
-
 test('rates an answer down with a reason and a comment, and takes it back', async ({ page, request }) => {
-  await signIn(page, await createUser(request))
+  await openSignedIn(page, request)
   await askAndSave(page, 'cough worse lying down')
   const rating = replies(page).last().getByRole('group', { name: 'Rate this answer' })
 

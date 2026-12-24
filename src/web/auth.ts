@@ -32,7 +32,7 @@ export interface AuthClient {
   /** Send the signed-in account another email verification link. */
   sendVerification(): Promise<void>
   /** Check whether the email address has been verified since sign-in, perhaps in another tab. */
-  refresh(): Promise<void>
+  refresh(): Promise<boolean>
   resetPassword(email: string): Promise<void>
   signOut(): Promise<void>
 }
@@ -82,7 +82,7 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
   auth.useDeviceLanguage()
 
   let anonInFlight: Promise<void> | null = null
-  let refreshing: Promise<void> | null = null
+  let refreshing: Promise<boolean> | null = null
   let isRefreshing = false
   const listeners = new Set<(account: Account | null) => void>()
 
@@ -205,20 +205,22 @@ export async function connectAuth({ emulator, ...config }: AuthConfig): Promise<
     },
     async refresh() {
       const user = auth.currentUser
-      if (!user || user.emailVerified) return
+      if (!user) return false
+      if (user.emailVerified) return true
       if (!refreshing) {
         isRefreshing = true
         refreshing = (async () => {
           await user.reload()
           // Fetch a fresh ID token with the verified claim before callers hit the API.
           if (user.emailVerified) await user.getIdToken(true)
+          return user.emailVerified
         })().finally(() => {
           isRefreshing = false
           refreshing = null
           notifyAll()
         })
       }
-      await refreshing
+      return refreshing
     },
     resetPassword: (email) => firebase.sendPasswordResetEmail(auth, email),
     async signOut() {

@@ -2,7 +2,8 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import type { Page } from '@playwright/test'
 
-import { ask, expect, openApp, replies, test } from './fixtures.ts'
+import { askAndSave, openSignedIn } from './accounts.ts'
+import { expect, openApp, replies, test } from './fixtures.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -10,7 +11,7 @@ function chats(page: Page) {
   return page.getByRole('navigation', { name: 'Chats' })
 }
 
-/** Store chats in the browser as if they had been asked, `daysAgo` each. */
+/** Store chats in the browser as if they had been asked, `daysAgo` each, then move them into the signed-in account. */
 async function seed(page: Page, titles: Record<string, number>) {
   const now = Date.now()
   const stored = Object.entries(titles).map(([title, daysAgo], index) => ({
@@ -27,12 +28,12 @@ async function seed(page: Page, titles: Record<string, number>) {
   await page.reload()
 }
 
-test.beforeEach(async ({ page }) => {
-  await openApp(page)
+test.beforeEach(async ({ page, request }) => {
+  await openSignedIn(page, request)
 })
 
 test('reopens the open chat after a reload', async ({ page }) => {
-  await ask(page, 'grief with sighing')
+  await askAndSave(page, 'grief with sighing')
   await page.reload()
 
   await expect(page.getByRole('heading', { name: 'grief with sighing' })).toBeVisible()
@@ -40,9 +41,9 @@ test('reopens the open chat after a reload', async ({ page }) => {
 })
 
 test('keeps chats, newest first, after a tab is closed', async ({ page, context }) => {
-  await ask(page, 'first chat')
+  await askAndSave(page, 'first chat')
   await chats(page).getByRole('button', { name: 'New chat' }).click()
-  await ask(page, 'second chat')
+  await askAndSave(page, 'second chat')
   await page.close()
 
   const reopened = await context.newPage()
@@ -56,13 +57,13 @@ test('keeps chats, newest first, after a tab is closed', async ({ page, context 
   await expect(reopened.getByRole('heading', { name: 'first chat' })).toBeVisible()
 })
 
-test('saves a chat answered while chats load', async ({ page }) => {
+test('saves a chat answered after config loads', async ({ page }) => {
   await page.route('**/api/config', async (route) => {
-    await sleep(2_000)
+    await sleep(500)
     await route.continue()
   })
   await page.goto('/')
-  await ask(page, 'asked straight away')
+  await askAndSave(page, 'asked straight away')
 
   await expect(page.getByRole('navigation', { name: 'Chats' }).getByRole('listitem')).toHaveText(['asked straight away'])
 })

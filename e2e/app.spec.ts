@@ -1,7 +1,8 @@
+import { openSignedIn } from './accounts.ts'
 import { ask, expect, openApp, replies, test } from './fixtures.ts'
 
-test('remembers the chosen theme', async ({ page }) => {
-  await openApp(page)
+test('remembers the chosen theme', async ({ page, request }) => {
+  await openSignedIn(page, request)
   const html = page.locator('html')
   await expect(html).not.toHaveAttribute('data-theme')
 
@@ -30,13 +31,18 @@ test('works without accounts when the server has none', async ({ page }) => {
   await expect(page.getByRole('menu', { name: 'Account' }).getByRole('menuitem', { name: 'Sign in to sync chats' })).toBeHidden()
 })
 
-test('keeps chats in the browser when accounts cannot be reached', async ({ page }) => {
-  await page.route('**/api/config', (route) => route.fulfill({ status: 500, json: { detail: 'unavailable' } }))
-  await openApp(page)
+test('fails closed when /api/config cannot be reached and recovers on retry', async ({ page }) => {
+  let fail = true
+  await page.route('**/api/config', (route) =>
+    fail ? route.fulfill({ status: 500, json: { detail: 'unavailable' } }) : route.continue(),
+  )
+  await page.goto('/')
 
-  await ask(page, 'faint in a warm room')
-  await expect(replies(page).last()).toContainText("Kent's Repertory")
-  await expect(page.getByRole('navigation', { name: 'Chats' }).getByRole('listitem')).toHaveText(['faint in a warm room'])
-  await page.getByRole('button', { name: 'Guest' }).click()
-  await expect(page.getByRole('menu', { name: 'Account' }).getByRole('menuitem', { name: 'Sign in to sync chats' })).toBeHidden()
+  const errorDialog = page.getByRole('dialog', { name: 'Could not connect' })
+  await expect(errorDialog).toBeVisible()
+  await expect(page.getByLabel('Your question')).toBeHidden()
+
+  fail = false
+  await errorDialog.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible()
 })
