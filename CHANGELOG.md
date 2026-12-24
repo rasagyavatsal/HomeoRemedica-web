@@ -7,6 +7,19 @@
 * **corpus:** rename the source dataset to `dataset/corpus.json` and consolidate each release into
   one `corpus.sqlite` database with book-filtered retrieval.
 
+## [12.1.0](https://github.com/rasagyavatsal/homeoremedica-web/compare/v12.0.0...v12.1.0) (2026-12-24)
+
+
+### Features
+
+* proxy Firebase Auth handler on homoeolm.pages.dev ([ea564b2](https://github.com/rasagyavatsal/homeoremedica-web/commit/ea564b27de8ff752166e8adebefd4e6c5edcce15))
+* reframe web copy as educational book reference and personalize greetings ([ebbf2ed](https://github.com/rasagyavatsal/homeoremedica-web/commit/ebbf2ede88d4f91319b66eb26f5ac5e9f9e2cad5))
+
+
+### Reverts
+
+* restore HomeoRemedica branding, HomeoLM-1, Android links, and homeoremedica.com ([a871add](https://github.com/rasagyavatsal/homeoremedica-web/commit/a871add20c0f0325ec7d7b8d3e63537746ad4c23))
+
 ## [12.0.0](https://github.com/rasagyavatsal/homoeolm-web/compare/v11.6.0...v12.0.0) (2026-12-24)
 
 
