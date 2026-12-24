@@ -154,3 +154,12 @@ test('chat app keeps HomoeoLM-1 parity: no legacy SourcesPanel, uses vatsalrasag
   const feedbackSrc = fs.readFileSync(path.join(rootDir, 'src', 'web', 'AnswerFeedback.tsx'), 'utf8')
   assert.doesNotMatch(feedbackSrc, /key:\s*'irrelevant_sources'/)
 })
+
+test('Cloudflare Pages Functions proxy Firebase Auth handler and init.json on the app domain', () => {
+  const authProxy = path.join(rootDir, 'functions', '__', 'auth', '[[path]].js')
+  const initJson = path.join(rootDir, 'functions', '__', 'firebase', 'init.json.js')
+  assert.ok(fs.existsSync(authProxy), 'Expected functions/__/auth/[[path]].js')
+  assert.ok(fs.existsSync(initJson), 'Expected functions/__/firebase/init.json.js')
+  assert.match(fs.readFileSync(authProxy, 'utf8'), /homoeolm-app\.firebaseapp\.com/)
+  assert.match(fs.readFileSync(initJson, 'utf8'), /homoeolm-app/)
+})
