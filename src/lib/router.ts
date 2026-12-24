@@ -12,7 +12,7 @@ export function normalizeRoute(pathname: string): RoutePath {
 
 const ROUTE_META: Record<RoutePath, { title: string; description: string; canonical: string }> = {
   '/': {
-    title: 'HomeoRemedica — Classical Homeopathy Reference',
+    title: 'HomeoRemedica — AI for Homeopathy',
     description:
       'An AI reference tool for exploring classical homeopathic books, materia medica, and repertories.',
     canonical: 'https://homeoremedica.com',

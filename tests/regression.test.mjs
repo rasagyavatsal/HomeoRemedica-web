@@ -17,7 +17,7 @@ test('route HTML files exist with matching SEO metadata and noscript fallback', 
   const routes = [
     {
       file: 'index.html',
-      title: 'HomeoRemedica — Classical Homeopathy Reference',
+      title: 'HomeoRemedica — AI for Homeopathy',
       canonical: 'https://homeoremedica.com',
     },
     {
@@ -159,7 +159,7 @@ test('chat app keeps HomeoLM-1 parity: no legacy SourcesPanel, uses vatsalrasagy
 
 test('public copy and metadata stay positioned as an educational book reference tool', () => {
   const indexHtml = readDist('index.html')
-  assert.match(indexHtml, /Classical Homeopathy Reference/)
+  assert.match(indexHtml, /exploring classical homeopathic books/)
   assert.doesNotMatch(indexHtml, /homeopathy doctors|practitioners|clinical/i)
 
   const termsSrc = fs.readFileSync(path.join(rootDir, 'src', 'pages', 'TermsPage.tsx'), 'utf8')
